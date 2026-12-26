@@ -6,6 +6,10 @@ with a 2.8 inch touch display, and in a native simulator on your desktop.
 **State:** version 0.1, developed in the simulator. No physical board has been
 tested yet. [PROGRESS.md](PROGRESS.md) lists what was verified and how.
 
+![Ten simulator screens at 240 × 320](docs/screenshots/overview.png)
+
+Real simulator output. The metrics and the Codex run come from a real computer.
+
 | Part | What it does |
 |---|---|
 | Agent Hub | Send prompts to Claude Code and Codex in approved folders, follow the output, answer permission requests |

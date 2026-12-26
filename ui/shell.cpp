@@ -687,7 +687,7 @@ void push(ScreenPtr s) {
 }
 
 void back() {
-    if (close_overlay()) return;
+    if (ask_unsaved() || close_overlay()) return;
     if (g_panel) { close_panel(); return; }
     Running *r = current();
     if (!r || r->stack.back().screen->on_back()) return;
@@ -708,6 +708,7 @@ void back() {
 }
 
 void home() {
+    if (ask_unsaved(home)) return;
     while (overlay_open()) close_overlay();
     close_panel();
     suspend_current();

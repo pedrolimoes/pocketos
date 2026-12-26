@@ -105,6 +105,9 @@ struct InputOptions { std::string title, value, placeholder, action = "Done"; bo
 void input(const InputOptions &o, std::function<void(const std::string &)> done);
 bool overlay_open();
 bool close_overlay();  // true when something was closed
+// Asks before a long text the user is writing is lost. Returns false when there
+// is none; otherwise `then` runs after the user chose to discard it.
+bool ask_unsaved(Fn then = nullptr);
 bool inject_text(const char *text, bool backspace = false);  // host keyboard, simulator only
 
 }  // namespace pos::ui

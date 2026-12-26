@@ -284,6 +284,8 @@ lv_obj_t *slider(lv_obj_t *p, int min, int max, int value, std::function<void(in
     lv_obj_set_style_bg_color(s, g_pal.accent, LV_PART_INDICATOR);
     lv_obj_set_style_bg_color(s, lv_color_white(), LV_PART_KNOB);
     lv_obj_set_style_pad_all(s, 5, LV_PART_KNOB);
+    lv_obj_set_style_border_width(s, 2, LV_PART_KNOB);  // visible on white cards too
+    lv_obj_set_style_border_color(s, g_pal.accent, LV_PART_KNOB);
     lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLL_CHAIN);
     if (fn) {
         on_event(s, LV_EVENT_VALUE_CHANGED, [s, fn](lv_event_t *) { fn(lv_slider_get_value(s), false); });

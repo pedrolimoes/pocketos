@@ -1,0 +1,39 @@
+# A long text is never lost by a stray tap or swipe.
+drag 120 280 120 60 200
+wait 400
+set lock_on_boot 0
+open notes
+wait 300
+tap_text New note
+wait 300
+type first draft
+# the X asks
+tap 24 24
+wait 300
+expect Discard text?
+tap_text Cancel
+wait 300
+expect_not Discard text?
+expect first draft
+# back asks too, and so does going home
+back
+wait 300
+expect Discard text?
+back
+wait 300
+expect first draft
+home
+wait 300
+expect Discard text?
+tap_text Discard
+wait 400
+expect_app home
+# nothing typed: closes at once
+open notes
+wait 300
+tap_text New note
+wait 300
+tap 24 24
+wait 300
+expect_not Discard text?
+expect No notes yet

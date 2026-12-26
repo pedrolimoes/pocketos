@@ -12,6 +12,7 @@ struct Overlay { lv_obj_t *root; Fn on_dismiss; };
 std::vector<Overlay> g_stack;
 lv_obj_t *g_toast;
 lv_obj_t *g_input_area;  // text area of the open keyboard, for injected keystrokes
+std::string g_input_start;  // its text when it was opened
 }
 
 bool overlay_open() { return !g_stack.empty(); }
@@ -52,6 +53,17 @@ static lv_obj_t *sheet(lv_obj_t *root) {
     lv_obj_set_style_border_color(c, pal().line, 0);
     lv_obj_center(c);
     return c;
+}
+
+bool ask_unsaved(Fn then) {
+    if (!g_input_area || g_stack.empty() || lv_textarea_get_one_line(g_input_area)) return false;
+    lv_obj_t *root = lv_obj_get_parent(g_input_area);
+    if (g_stack.back().root != root || g_input_start == lv_textarea_get_text(g_input_area)) return false;
+    confirm("Discard text?", "What you wrote is not saved yet.", "Discard", Btn::Danger, [root, then] {
+        remove_overlay(root);
+        if (then) then();
+    });
+    return true;
 }
 
 void confirm(const std::string &title, const std::string &text, const std::string &action, Btn kind, Fn yes, Fn no) {
@@ -188,7 +200,7 @@ void input(const InputOptions &o, std::function<void(const std::string &)> done)
     bool wide = hres > vres;
 
     lv_obj_t *head = line(root, 4);
-    icon_button(head, ICON_X, [] { close_overlay(); });
+    icon_button(head, ICON_X, [] { if (!ask_unsaved()) close_overlay(); });
     lv_obj_t *t = label(head, o.title, Font::Medium);
     lv_obj_set_width(t, 10);
     grow(t);
@@ -207,6 +219,7 @@ void input(const InputOptions &o, std::function<void(const std::string &)> done)
     lv_textarea_set_max_length(a, (uint32_t)o.max);
     if (o.numeric) lv_textarea_set_accepted_chars(a, "0123456789.");
     lv_textarea_set_text(a, o.value.c_str());
+    g_input_start = lv_textarea_get_text(a);
     lv_textarea_set_placeholder_text(a, o.placeholder.c_str());
     lv_obj_set_style_text_color(a, pal().muted, LV_PART_TEXTAREA_PLACEHOLDER);
     lv_obj_set_style_bg_color(a, pal().surface, 0);

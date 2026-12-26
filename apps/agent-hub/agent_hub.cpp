@@ -343,6 +343,13 @@ static ScreenPtr agent_screen() {
     });
 }
 
+// The end of a path says more than its beginning.
+static std::string path_end(const std::string &p) {
+    if (p.size() <= 26) return p;
+    size_t cut = p.find_first_of("/\\", p.size() - 26);
+    return "\xE2\x80\xA6" + (cut == std::string::npos ? "/" + p.substr(p.find_last_of("/\\") + 1) : p.substr(cut));
+}
+
 // ---- main page ----
 static ScreenPtr hub_screen() {
     return simple([](SimpleScreen *s, lv_obj_t *root) {
@@ -372,7 +379,7 @@ static ScreenPtr hub_screen() {
         color(st.sub, a->available ? pal().ok : pal().danger);
 
         const hub::Project *pr = hub::project(hub::current_project());
-        if (pr) one_line(row(p.body, ICON_FOLDER, pr->name, pr->path, "", [] {
+        if (pr) one_line(row(p.body, ICON_FOLDER, pr->name, path_end(pr->path), "", [] {
             std::vector<std::string> n;
             int k = 0;
             for (int i = 0; i < (int)hub::projects().size(); i++) { n.push_back(hub::projects()[i].name); if (hub::projects()[i].id == hub::current_project()) k = i; }
