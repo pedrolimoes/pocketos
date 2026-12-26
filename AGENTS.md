@@ -15,6 +15,9 @@ firmware, plus a Python companion service. Read [docs/ARCHITECTURE.md](docs/ARCH
 
 Use the Python in `.venv`.
 
+The four tests in `tests/companion/test_simulator.py` are independent and slow: start
+one `pytest FILE::TEST` process for each at the same time.
+
 ## Rules
 
 - Never flash a board or run `esptool` writes unless the user asks for it now.

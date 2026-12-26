@@ -2,8 +2,8 @@
 
 Last update: 2026-12-25. Version 0.1.0, not released.
 
-**Phase:** 0 to 6 done, 7 done except where noted below, 8 (physical board) waiting
-for the hardware, 9 (release) not started.
+**Phase:** 0 to 7 done except for Claude Code with a real account and everything on
+macOS; 8 (physical board) waiting for the hardware; 9 (release) not started.
 
 ## Status by area
 
@@ -44,7 +44,7 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Simulator against companion | 4 of 4 pass |
 | Claude CLI against a scripted local model | 3 of 3 pass |
 | Leak check, 45 rounds of opening 18 apps | 71 bytes per opened app after warm-up |
-| Firmware compile, ESP-IDF 5.5.7 | pass, commit 2c5b8f5: 2,638,144 bytes, 50 % of the 5 MB slot; 135 KB of internal RAM used statically |
+| Firmware compile, ESP-IDF 5.5.7 | pass: 2,653,024 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
 
 Skipped: the live desktop tests (they move the pointer) and one file-link test
 that needs a Windows permission.
