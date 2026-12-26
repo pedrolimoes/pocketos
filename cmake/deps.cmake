@@ -21,6 +21,7 @@ target_compile_definitions(lvgl PUBLIC LV_KCONFIG_IGNORE LV_CONF_PATH="${CMAKE_S
 
 add_library(cjson STATIC ${cjson_SOURCE_DIR}/cJSON.c)
 target_include_directories(cjson SYSTEM PUBLIC ${cjson_SOURCE_DIR})
+target_compile_definitions(cjson PRIVATE CJSON_NESTING_LIMIT=32)  # parsing is recursive, stacks on the device are small
 
 set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
 set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)

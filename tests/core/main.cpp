@@ -80,6 +80,9 @@ static void test_json() {
     CHECK(j["l"].size() == 2 && j["l"].at(9).num(-1) == -1);
     CHECK(!Json::parse("{\"a\":").valid());
     CHECK(!Json::parse("{\"a\":")["a"]);
+    // A hostile peer must not be able to exhaust a small thread stack.
+    CHECK(Json::parse(std::string(20, '[') + std::string(20, ']')).valid());
+    CHECK(!Json::parse(std::string(200, '[') + std::string(200, ']')).valid());
 }
 
 static void test_calc() {

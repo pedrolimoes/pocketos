@@ -339,7 +339,8 @@ static std::string session(TlsClient &c, uint32_t gen) {
             if (p.size() < 8) return "Protocol error";
             auto u32 = [&](int i) { return (uint32_t)(uint8_t)p[i] << 24 | (uint32_t)(uint8_t)p[i + 1] << 16 | (uint32_t)(uint8_t)p[i + 2] << 8 | (uint8_t)p[i + 3]; };
             uint32_t xfer = u32(0), off = u32(4);
-            ui_post([xfer, off, p] {
+            ui_post([gen, xfer, off, p] {
+                if (g_generation != gen) return;
                 if (g_transfers.size() > 4 && !g_transfers.count(xfer)) return;
                 auto &t = g_transfers[xfer];
                 if (off != t.data.size() || off + p.size() - 8 > 320 * 320 * 2) return;
@@ -356,7 +357,7 @@ static std::string session(TlsClient &c, uint32_t gen) {
         if (t == "pong") continue;
         if (t == "bye") return (*m)["code"].str() == "expired" ? "Session renewed" : clip(clean_text((*m)["msg"].str("Closed by the computer")), 120);
         if (t == "evt" && (*m)["seq"].i64() != ++rx) return "Protocol error";
-        ui_post([m] { ui_message(m); });
+        ui_post([gen, m] { if (g_generation == gen) ui_message(m); });  // never show one computer's data as another's
     }
     return "";
 }
@@ -382,6 +383,11 @@ static void thread_main() {
             if (c.connect(pc.host, pc.port, 6000, err)) res = authenticate(c, pc, caps, err);
             if (res == AuthResult::Ok && g_generation == gen) {
                 backoff = 1000;
+                {
+                    // Left over from the lost connection; their callers were already told they failed.
+                    std::lock_guard<std::mutex> l(g_m);
+                    g_out.clear();
+                }
                 g_online = true;
                 log(LogLevel::Info, "link", "connected to %s", pc.name.c_str());
                 ui_post([caps, gen] { if (g_generation == gen) { set_state(LinkState::Online, ""); g_caps = caps; publish(Topic::Link); } });

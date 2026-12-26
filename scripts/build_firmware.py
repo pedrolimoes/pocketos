@@ -8,7 +8,7 @@ from pathlib import Path
 
 if os.name == "nt":  # leaves the computer usable while it builds
     import ctypes
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
 else:
     os.nice(15)
 
