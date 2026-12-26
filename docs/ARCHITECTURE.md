@@ -72,3 +72,9 @@ Exact numbers: [partitions.csv](../firmware/partitions.csv).
    receives what it missed.
 
 The protocol is described in [PROTOCOL.md](../protocol/PROTOCOL.md).
+
+## Sources for the agent interfaces
+
+- Claude Code: [Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview.md),
+  [Python reference](https://code.claude.com/docs/en/agent-sdk/python.md)
+- Codex: [app-server](https://developers.openai.com/codex/app-server), marked experimental

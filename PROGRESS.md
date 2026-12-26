@@ -9,22 +9,24 @@ for the hardware, 9 (release) not started.
 
 | Area | Implemented | Simulator | Real companion | Compiled for ESP32-S3 | Physical board |
 |---|---|---|---|---|---|
-| Core services, home, lock, settings, keyboard | yes | tested | n/a | @FW@ | no |
-| Link: pinned TLS, pairing, reconnect | yes | tested | tested | @FW@ | no |
-| Agent Hub with Codex | yes | tested | **tested with real Codex** | @FW@ | no |
-| Agent Hub with Claude Code | yes | tested with a fake agent | **blocked: CLI signed out** | @FW@ | no |
-| Assistant | yes | tested | tested, one real answer through Codex | @FW@ | no |
-| System Monitor | yes | tested | tested with real metrics | @FW@ | no |
-| Volume, window list, screen preview, files | yes | tested | tested | @FW@ | no |
-| Touchpad, keyboard, macros, clipboard, media | yes | tested | tested against a fake desktop only from the device | @FW@ | no |
-| Power | yes | tested | dry run only; never executed for real | @FW@ | no |
-| Wake-on-LAN | yes | not tested | not tested | @FW@ | no |
-| Games, clock, calendar, notes, calculator, flashlight | yes | tested | n/a | @FW@ | no |
-| Decks and SDK example | yes | tested | deck tested against a fake desktop | @FW@ | no |
+| Core services, home, lock, settings, keyboard | yes | tested | n/a | yes | no |
+| Link: pinned TLS, pairing, reconnect | yes | tested | tested | yes | no |
+| Agent Hub with Codex | yes | tested | **tested with real Codex** | yes | no |
+| Agent Hub with Claude Code | yes | tested with a fake agent | **blocked: CLI signed out** | yes | no |
+| Assistant | yes | tested | tested, one real answer through Codex | yes | no |
+| System Monitor | yes | tested | tested with real metrics | yes | no |
+| Volume, window list, screen preview, files | yes | tested | tested | yes | no |
+| Touchpad, keyboard, macros, clipboard, media | yes | tested | tested against a fake desktop only from the device | yes | no |
+| Power | yes | tested | dry run only; never executed for real | yes | no |
+| Wake-on-LAN | yes | not tested | not tested | yes | no |
+| Games, clock, calendar, notes, calculator, flashlight | yes | tested | n/a | yes | no |
+| Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
 | Companion on macOS | yes | n/a | **never run on a Mac** | n/a | n/a |
-| LAN access and discovery | yes | n/a | **not tested across two machines** | @FW@ | no |
-| Firmware update | two slots with rollback | n/a | no download or signing yet | @FW@ | no |
+| LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
+| Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
+
+"Compiled" means built and linked, never run on a chip.
 
 "Fake desktop" means the real service over real TLS, with the last step (moving
 the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
@@ -33,14 +35,16 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 
 | Check | Result |
 |---|---|
-| Simulator build, MSVC | pass |
+| Simulator build, Windows, MSVC | pass |
+| Simulator build, macOS | **never tried** |
+| CI workflow (`.github/workflows/ci.yml`) | **never run** |
 | Core unit tests | 130 checks, 0 failed |
-| UI scripts (`tests/ui/run.py`) | 3 of 3 pass |
-| Companion tests | 252 passed, 2 skipped |
+| UI scripts (`tests/ui/run.py`) | 4 of 4 pass |
+| Companion tests | 253 passed, 2 skipped |
 | Simulator against companion | 4 of 4 pass |
 | Claude CLI against a scripted local model | 3 of 3 pass |
 | Leak check, 45 rounds of opening 18 apps | 71 bytes per opened app after warm-up |
-| Firmware compile, ESP-IDF 5.5.7 | @FWRESULT@ |
+| Firmware compile, ESP-IDF 5.5.7 | pass, commit 2c5b8f5: 2,638,144 bytes, 50 % of the 5 MB slot; 135 KB of internal RAM used statically |
 
 Skipped: the live desktop tests (they move the pointer) and one file-link test
 that needs a Windows permission.
@@ -58,10 +62,21 @@ that needs a Windows permission.
 - Calendar day cells are 34 px wide in portrait.
 - The fix for requests queued during a lost connection has no test of its own.
 
+## Not built yet
+
+- Showing the computer's own notifications on the device. Only agent events are sent.
+- OBS through its own interface. The sample deck only presses hotkeys.
+- Remote desktop streaming, Bluetooth, installers and a signed release.
+- Downloading firmware or app packages over the network. Decks are copied to the SD card.
+
 ## Security concerns
 
 See [docs/SECURITY.md](docs/SECURITY.md). Open: flash encryption and signed
 updates are decisions for after the board is verified; no independent review.
+
+Fixed on 2026-12-25 after a review: a settings reset in Recovery removed the PIN
+while the pairings stayed, and a Codex run made Codex mark the project folder as
+trusted. Both now have a regression test.
 
 ## Hardware uncertainties
 
