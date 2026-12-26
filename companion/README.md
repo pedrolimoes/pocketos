@@ -8,8 +8,8 @@ agents. The wire format is in [`../protocol/PROTOCOL.md`](../protocol/PROTOCOL.m
 Python 3.12 or newer, from the repository's root:
 
     python -m venv .venv
-    .venv/Scripts/python -m pip install -e "companion[test]"     # Windows
-    .venv/bin/python -m pip install -e "companion[test]"         # macOS
+    .venv/Scripts/python -m pip install -e "./companion[test]"     # Windows
+    .venv/bin/python -m pip install -e "./companion[test]"         # macOS
 
 Agents are optional. The companion uses the `claude` and `codex` programs you already
 have, with your own sign-in (`claude auth login`, `codex login`).

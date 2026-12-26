@@ -28,7 +28,7 @@ python -m venv .venv
 ```
 
 ```powershell
-.venv/Scripts/python -m pip install cmake ninja -e "companion[test]"
+.venv/Scripts/python -m pip install cmake ninja -e "./companion[test]"
 ```
 
 ```powershell

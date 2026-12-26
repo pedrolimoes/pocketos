@@ -209,7 +209,7 @@ int udp_broadcast_query(const std::string &q, int port, int wait_ms, void (*cb)(
     to.sin_port = htons((uint16_t)port);
     int sent = 0;
     // A companion on the same computer as the simulator listens on loopback only.
-    uint32_t targets[] = {INADDR_BROADCAST, hal().info().simulated ? INADDR_LOOPBACK : 0};
+    uint32_t targets[] = {(uint32_t)INADDR_BROADCAST, hal().info().simulated ? (uint32_t)INADDR_LOOPBACK : 0u};
     for (uint32_t t : targets) {
         if (!t) continue;
         to.sin_addr.s_addr = htonl(t);
