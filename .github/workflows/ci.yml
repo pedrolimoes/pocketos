@@ -1,0 +1,22 @@
+# Builds the simulator and runs every test that needs no account and no board.
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install cmake ninja -e "companion[test]"
+      - run: python scripts/build_sim.py
+      - run: ctest --test-dir build/sim --output-on-failure -R core
+      - run: python tests/ui/run.py
+      - run: python -m pytest tests/companion -q
