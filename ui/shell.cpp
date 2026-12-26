@@ -614,7 +614,13 @@ void recovery() {
     auto wide = [](lv_obj_t *b) { lv_obj_set_width(b, lv_pct(100)); };
     wide(button(r, "Start normally", [r] { lv_obj_delete(r); }, Btn::Primary));
     wide(button(r, "Reset settings", [] {
+        // The PIN stays: the pairings do too, and a reset must not unlock them.
+        std::map<std::string, std::string> keep;
+        for (const char *k : {"pin_hash", "pin_salt", "pin_fails"}) keep[k] = settings::get(k);
         hal().kv_erase("system", "settings");
+        Json j;
+        for (auto &kv : keep) if (!kv.second.empty()) j.set(kv.first.c_str(), kv.second);
+        if (!keep["pin_hash"].empty()) hal().kv_set("system", "settings", j.dump());
         hal().reboot();
     }));
     static bool sure;

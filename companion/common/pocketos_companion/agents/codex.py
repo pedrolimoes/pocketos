@@ -29,12 +29,22 @@ def same_path(a: str, b: str) -> bool:
     return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
-def policies(config: dict[str, Any]) -> tuple[str, str]:
-    """Approval policy and sandbox for a thread: the user's when stricter than ours,
-    and never `never` or `danger-full-access`, whatever the user's config says."""
+def policies(config: dict[str, Any], path: str) -> tuple[str, str | None]:
+    """Approval policy and sandbox for a thread in `path`. Never `never` or
+    `danger-full-access`, whatever the user's config says.
+
+    Without a `sandbox_mode` in the config, None leaves the choice to Codex: read-only
+    until the user has trusted the folder. Asking for `workspace-write` in any other
+    folder makes Codex add it to the user's trusted projects for good, so do not."""
     approval = "untrusted" if config.get("approval_policy") == "untrusted" else "on-request"
-    sandbox = "read-only" if config.get("sandbox_mode") == "read-only" else "workspace-write"
-    return approval, sandbox
+    mode = config.get("sandbox_mode")
+    if mode is None:
+        return approval, None
+    trusted = any(
+        isinstance(entry, dict) and entry.get("trust_level") == "trusted" and same_path(folder, path)
+        for folder, entry in (config.get("projects") or {}).items()
+    )
+    return approval, "workspace-write" if trusted and mode != "read-only" else "read-only"
 
 
 # Fields of an approval request that do not change what is allowed: routing, a parsed
@@ -358,8 +368,10 @@ class CodexAdapter(AgentAdapter):
 
     async def _open_thread(self, path: str, session: str | None) -> str:
         config = (await self._call("config/read", {"cwd": path}))["config"]
-        approval, sandbox = policies(config)
-        params = {"cwd": path, "approvalPolicy": approval, "approvalsReviewer": "user", "sandbox": sandbox}
+        approval, sandbox = policies(config, path)
+        params = {"cwd": path, "approvalPolicy": approval, "approvalsReviewer": "user"}
+        if sandbox:
+            params["sandbox"] = sandbox
         if session:
             await self._owned_thread(path, session, False)
             opened = await self._call("thread/resume", {"threadId": session, "excludeTurns": True, **params}, 90)

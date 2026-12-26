@@ -124,7 +124,7 @@ for line in sys.stdin:
             "thread": thread(params.get("cwd")),
             "approvalPolicy": config.get("force_policy", params["approvalPolicy"]),
             "approvalsReviewer": params["approvalsReviewer"],
-            "sandbox": {"type": kinds[params["sandbox"]]},
+            "sandbox": {"type": kinds[params.get("sandbox", "read-only")]},
         }
     elif method == "thread/read":
         result = {"thread": thread(CWD)}

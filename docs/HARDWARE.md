@@ -16,7 +16,7 @@ Hosyond unit. That is a single, unofficial source. The sibling ES3N28P is the
 same board *without* touch.
 
 If the board turns out to be another one, only the menu "PocketOS board" in
-`idf.py menuconfig` changes; see [HARDWARE_BRINGUP.md](HARDWARE_BRINGUP.md).
+`python scripts/build_firmware.py menuconfig` changes; see [HARDWARE_BRINGUP.md](HARDWARE_BRINGUP.md).
 
 ## ES3C28P as documented
 

@@ -79,9 +79,10 @@ edited while the service is stopped. Macros are only defined there:
   macros and projects by id and can never send a command line or a path to run.
 - **Files.** Read only, and confined to approved folders after links are resolved.
 - **Agents.** Run only in approved projects and always with approval requests on. Claude uses
-  its default permission mode, with your own allow and deny rules. Codex uses `on-request`
-  approvals in a `workspace-write` sandbox, or your settings if they are stricter, even when your
-  own Codex configuration says `never`. An unanswered request is denied after five minutes.
+  its default permission mode, with your own allow and deny rules. Codex always uses
+  `on-request` approvals or stricter, even when your own Codex configuration says `never`, and
+  never full access. In a folder you have not trusted in Codex itself it can only read, and asks
+  before every change; the companion never marks a folder as trusted for you. An unanswered request is denied after five minutes.
   An approval shows everything it allows: the whole command or change, every path and every
   option. A detail that is too long starts with how much is cut. Kinds of requests that the
   device cannot show are refused.

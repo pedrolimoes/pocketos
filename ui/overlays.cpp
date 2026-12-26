@@ -58,7 +58,11 @@ static lv_obj_t *sheet(lv_obj_t *root) {
 bool ask_unsaved(Fn then) {
     if (!g_input_area || g_stack.empty() || lv_textarea_get_one_line(g_input_area)) return false;
     lv_obj_t *root = lv_obj_get_parent(g_input_area);
-    if (g_stack.back().root != root || g_input_start == lv_textarea_get_text(g_input_area)) return false;
+    bool open = false;
+    for (auto &o : g_stack) open |= o.root == root;
+    if (!open || g_input_start == lv_textarea_get_text(g_input_area)) return false;
+    // The question is already on screen: back closes it, going home waits for the answer.
+    if (g_stack.back().root != root) return then != nullptr;
     confirm("Discard text?", "What you wrote is not saved yet.", "Discard", Btn::Danger, [root, then] {
         remove_overlay(root);
         if (then) then();

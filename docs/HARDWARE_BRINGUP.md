@@ -53,7 +53,10 @@ If the board does not enter download mode: hold BOOT, tap RESET, release BOOT.
 | Settings > Storage shows the memory card | SD pins |
 | Battery voltage matches a multimeter | `POS_BATTERY_DIVIDER_X100` |
 
-Change settings with `idf.py -C firmware menuconfig`, rebuild and flash again.
+Change settings with `python scripts/build_firmware.py menuconfig`, rebuild and
+flash again. They are stored in `build/firmware/sdkconfig`, which a clean build
+deletes: once a value is confirmed, copy its `CONFIG_POS_…` line into
+`firmware/sdkconfig.defaults`.
 
 ## 6. Measure
 

@@ -165,5 +165,6 @@ int main() {
     std::filesystem::remove_all(dir);
     printf("%d checks, %d failed\n", g_checks, g_failed);
     fflush(stdout);
-    std::quick_exit(g_failed ? 1 : 0);
+    fflush(nullptr);
+    std::_Exit(g_failed ? 1 : 0);
 }

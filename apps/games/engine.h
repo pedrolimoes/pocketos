@@ -1,6 +1,6 @@
 // Small game engine. A game is pure logic on a 240x240 field: step() runs at a
 // fixed rate, mark() reports what moved, and only those rectangles are redrawn,
-// because the panel takes about 30 full frames per second.
+// because sending a full frame over SPI takes a large part of the frame time.
 #pragma once
 #include <memory>
 #include <string>

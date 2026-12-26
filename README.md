@@ -39,6 +39,9 @@ python -m venv .venv
 build/sim/pocketos-sim.exe
 ```
 
+On macOS the programs are in `.venv/bin` instead of `.venv/Scripts`, and the
+simulator is `build/sim/pocketos-sim`. It has not been built on a Mac yet.
+
 The mouse is your finger. Swipe up to unlock.
 
 ## Connect it to your computer

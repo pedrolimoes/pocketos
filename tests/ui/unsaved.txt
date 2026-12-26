@@ -37,3 +37,15 @@ tap 24 24
 wait 300
 expect_not Discard text?
 expect No notes yet
+# going home twice still waits for the answer
+tap_text New note
+wait 300
+type second draft
+home
+wait 300
+home
+wait 300
+expect Discard text?
+tap_text Cancel
+wait 300
+expect second draft

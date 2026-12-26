@@ -184,6 +184,7 @@ struct Script {
         else if (c == "open") nav::open(rest);
         else if (c == "back") nav::back();
         else if (c == "home") nav::home();
+        else if (c == "crash") { fflush(nullptr); std::_Exit(0); }  // a start that never became healthy
         else if (c == "close") nav::close_app(rest);
         else if (c == "expect_app") { if (nav::current_app() != (rest == "home" ? "" : rest)) fail("current app is '" + nav::current_app() + "', expected " + rest); }
         else if (c == "type") { if (!ui::inject_text(rest.c_str())) fail("no text field is open"); }
@@ -329,5 +330,6 @@ int main(int argc, char **argv) {
     fflush(stdout);
     hw.kv_set("system", "boots", "0");  // a clean exit is not a failed start
     // Network threads are detached; leave without running their destructors.
-    std::quick_exit(script.failed ? 1 : 0);
+    fflush(nullptr);
+    std::_Exit(script.failed ? 1 : 0);  // quick_exit does not exist on macOS
 }

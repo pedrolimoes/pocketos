@@ -1,0 +1,27 @@
+# Recovery after three failed starts. A reset of the settings must not remove
+# the PIN, because the paired computers stay.
+set pin_hash 00
+set accent 1
+expect_setting pin_hash 00
+wait 300
+crash
+# restart
+expect_not Recovery
+wait 300
+crash
+# restart
+wait 300
+crash
+# restart
+wait 300
+expect Recovery
+tap_text Reset settings
+wait 300
+# restart
+wait 2500
+expect_not Recovery
+expect_setting pin_hash 00
+expect_setting accent 
+drag 120 280 120 60 200
+wait 600
+expect Enter PIN

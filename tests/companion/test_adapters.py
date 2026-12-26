@@ -375,15 +375,26 @@ def test_paths_are_shown_relative_to_the_project(tmp_path: Path) -> None:
         assert shown_path("Q:\\a.py", root) == "Q:\\a.py"
 
 
-def test_codex_policies() -> None:
-    assert policies({"approval_policy": "never", "sandbox_mode": "danger-full-access"}) == ("on-request", "workspace-write")
-    assert policies({"approval_policy": "untrusted", "sandbox_mode": "read-only"}) == ("untrusted", "read-only")
-    assert policies({}) == ("on-request", "workspace-write")
-    assert policies({"approval_policy": {"granular": {}}}) == ("on-request", "workspace-write")
+def test_codex_policies(tmp_path: Path) -> None:
+    here, trusted = str(tmp_path), {"projects": {str(tmp_path): {"trust_level": "trusted"}}}
+    full = {"approval_policy": "never", "sandbox_mode": "danger-full-access"}
+    # Without a setting Codex decides. Asking for more would mark the folder as trusted.
+    assert policies({}, here) == ("on-request", None)
+    assert policies({"approval_policy": {"granular": {}}, **trusted}, here) == ("on-request", None)
+    assert policies(full, here) == ("on-request", "read-only")
+    assert policies({**full, **trusted}, here) == ("on-request", "workspace-write")
+    assert policies({**full, **trusted}, str(tmp_path / "sub")) == ("on-request", "read-only")
+    assert policies({"approval_policy": "untrusted", "sandbox_mode": "read-only", **trusted}, here) == ("untrusted", "read-only")
+
+
+async def test_codex_leaves_trust_to_the_user(codex: Callable[..., CodexAdapter], tmp_path: Path) -> None:
+    assert await codex().run(new_run(), str(tmp_path), "plain", None) is True
+    assert "sandbox" not in sent(tmp_path, "thread/start")[0]
 
 
 async def test_codex_run(codex: Callable[..., CodexAdapter], tmp_path: Path) -> None:
-    adapter = codex(config={"approval_policy": "never", "sandbox_mode": "danger-full-access"})
+    projects = {str(tmp_path): {"trust_level": "trusted"}}
+    adapter = codex(config={"approval_policy": "never", "sandbox_mode": "danger-full-access", "projects": projects})
     run = new_run()
     assert await adapter.run(run, str(tmp_path), "plain", None) is True
     assert text_of(run) == "part one red\n\npart two"
