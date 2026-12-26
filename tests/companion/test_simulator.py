@@ -1,0 +1,169 @@
+"""The real simulator against the real service over real TLS.
+
+Only the desktop and the agent are fakes, so nothing on this computer moves.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+import sys
+from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import FakeAgent, FakePlatform, until
+
+from pocketos_companion.agents.base import RunHandle
+from pocketos_companion.capabilities import ALL
+from pocketos_companion.config import Macro
+from pocketos_companion.service import Service
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests/e2e"))
+from sim import EXE, Sim  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not EXE.exists(), reason="simulator not built: python scripts/build_sim.py")
+ICONS = {
+    name: bytes.fromhex(code.replace("\\x", "")).decode()
+    for name, code in re.findall(r'#define ICON_(\w+)\s+"((?:\\x[0-9A-Fa-f]{2})+)"', (ROOT / "assets/generated/icons.h").read_text())
+}
+Do = Callable[..., Awaitable[list[str]]]
+
+
+@pytest.fixture
+async def sim(service: Service, tmp_path: Path) -> AsyncIterator[Sim]:
+    """A simulator that has paired itself through its own screens."""
+    s = await asyncio.to_thread(Sim, tmp_path / "state", tmp_path / "shots")
+    try:
+        await run(s, "open devices", "wait 200", "tap_text Add computer", "wait 200", "scroll_to Enter address", "tap_text Enter address", "wait 300")
+        service.pairing.open()
+        await run(s, f"type :{service.port}", "tap_text Next", "wait_text 8000 Yes, it matches")
+        pending = await until(lambda: service.pairing.pending)
+        assert pending.code in [re.sub(r"\D", "", t) for t in await asyncio.to_thread(s.texts)]
+        await run(s, "tap_text Yes, it matches")
+        assert service.pairing.approve(pending.code) is None
+        await run(s, "wait_text 8000 is ready to use.", "tap_text Done")
+        await until(lambda: any(x.authenticated for x in service.sessions.values()), 15)
+        yield s
+    finally:
+        await asyncio.to_thread(s.close)
+
+
+async def run(s: Sim, *commands: str) -> list[str]:
+    await asyncio.to_thread(s.do, *commands)
+    return await asyncio.to_thread(s.texts)
+
+
+def allow_all(service: Service) -> str:
+    device = service.devices.all()[0].id
+    service.set_caps(device, dict.fromkeys(ALL, True))
+    return device
+
+
+async def test_control_through_the_screens(service: Service, sim: Sim, platform: FakePlatform) -> None:
+    calls = platform.calls
+    # Not allowed by default: the tile explains itself and nothing is sent.
+    await run(sim, "open pc", "wait_text 5000 Touchpad", "tap_text Touchpad", "wait_text 2000 Not allowed yet", "tap_text OK", "wait 300")
+    assert not calls
+    service.config.current.macros.append(Macro("m1", "My macro", [{"key": "f9"}, {"text": "hi"}]))
+    service.config.current.dry_run_power = False
+    allow_all(service)
+    await run(sim, "wait 500")
+
+    # touchpad: tap, move, scroll strip, held button
+    await run(sim, "tap_text Touchpad", "wait 400", "tap 90 150", "wait 400")
+    await until(lambda: ("button", "left", False) in calls)
+    calls.clear()
+    await run(sim, "drag 60 120 140 160 300", "wait 300")
+    await until(lambda: any(c[0] == "move" for c in calls))
+    assert sum(c[1] for c in calls if c[0] == "move") > 60
+    assert not any(c[0] == "button" for c in calls)  # a movement is not a click
+    calls.clear()
+    await run(sim, "drag 212 120 212 180 300", "wait 300")
+    await until(lambda: any(c[0] == "scroll" for c in calls))
+    calls.clear()
+    await run(sim, "tap_text Right", "wait 200")
+    await until(lambda: ("button", "right", False) in calls)
+    assert calls[0] == ("button", "right", True)
+
+    # keyboard
+    calls.clear()
+    await run(sim, "back", "wait 300", "tap_text Keyboard", "wait 400", "tap_text Esc", "wait 100", "tap_text Copy", "wait 200")
+    await until(lambda: len(calls) == 2)
+    assert calls == [("key", "esc", ()), ("key", "c", ("ctrl",))]
+    calls.clear()
+    await run(sim, "tap_text Type text", "wait 400", "type Ol\u00e1 mundo", "tap_text Send", "wait 300")
+    await until(lambda: ("text", "Ol\u00e1 mundo") in calls)
+
+    # macro, clipboard, windows
+    calls.clear()
+    await run(sim, "back", "wait 300", "tap_text Macros", "wait_text 3000 My macro", "tap_text My macro", "wait 300")
+    await until(lambda: ("text", "hi") in calls)
+    assert calls[0][:2] == ("key", "f9")
+    await run(sim, "back", "wait 300", "tap_text Clipboard", "wait_text 3000 hello", "tap_text Send text", "wait 300", "type from device", "tap_text Copy")
+    await until(lambda: platform.clipboard == "from device")
+    texts = await run(sim, "wait 500", "back", "wait 300", "tap_text Windows", "wait 700")
+    assert not any("\u202e" in t or "\x1b" in t for t in texts)
+
+    # a deck: data on the device, keys on the computer
+    calls.clear()
+    await run(sim, "open decks", "wait 300", "tap_text Code editor", "wait 300", "tap_text Save", "wait 200")
+    await until(lambda: calls)
+    assert calls == [("key", "s", ("ctrl",))]
+    await run(sim, "open pc", "wait 300")
+
+    # power needs the second step
+    calls.clear()
+    await run(sim, "back", "wait 300", "tap_text Power", "wait 400", "tap_text Restart", "wait_text 3000 Restart computer?")
+    assert not calls
+    await run(sim, "tap_text Cancel", "wait 300")
+    assert not calls
+    await run(sim, "tap_text Lock", "wait 300")
+    await until(lambda: ("power", "lock") in calls)
+
+
+async def test_media_and_assistant(service: Service, sim: Sim, platform: FakePlatform) -> None:
+    texts = await run(sim, "open media", "wait_text 5000 Song", "shot media")
+    assert any("Band" in t for t in texts)
+    await run(sim, f"tap_text {ICONS['PAUSE']}", "wait 300", f"tap_text {ICONS['SKIP_FORWARD']}", "wait 300")
+    await until(lambda: ("media", "next") in platform.calls)
+    assert ("media", "toggle") in platform.calls
+
+    await run(sim, "open assistant", "wait 300", "tap_text New chat", "wait 300", "tap_text Write a message", "wait 300", "type hello", "tap_text Send", "wait_text 5000 answer")
+    texts = await run(sim, "wait 300", "back", "wait 300")
+    assert "hello" in texts  # the chat is in the list
+
+
+async def test_agent_survives_a_lost_link(service: Service, sim: Sim, agent: FakeAgent, project: str) -> None:
+    allow_all(service)
+    resume, answers = asyncio.Event(), []
+
+    async def script(handle: RunHandle, prompt: str) -> bool:
+        handle.set_session("s-1")
+        handle.text("before the gap")
+        await resume.wait()
+        handle.text(" and during it")
+        answers.append(await handle.approve("Run tests?", "pytest -q --hidden-flag"))
+        handle.result(duration_ms=5, tokens_in=10, tokens_out=2, text="ok")
+        return True
+
+    agent.script = script
+    await run(sim, "open agents", "wait_text 8000 New prompt", "wait_text 5000 project", "wait 600", "scroll_to New prompt", "tap_text New prompt", "wait 400", "type do it", "tap_text Send", "wait_text 5000 before the gap")
+    for session in list(service.sessions.values()):
+        session.end("")
+    resume.set()
+    texts = await run(sim, "wait_text 25000 Allow once")
+    assert "before the gap and during it" in texts
+    assert "pytest -q --hidden-flag" in texts
+    await run(sim, "tap_text Deny", "wait_text 5000 Finished")
+    assert answers == [False]
+    assert agent.started[0][1] == "do it"
+
+
+async def test_revoked_device_is_told(service: Service, sim: Sim) -> None:
+    service.revoke(service.devices.all()[0].id)
+    texts: Any = await run(sim, "open pc", "wait 2500")
+    assert not any(x.authenticated for x in service.sessions.values())
+    assert "Touchpad" not in texts

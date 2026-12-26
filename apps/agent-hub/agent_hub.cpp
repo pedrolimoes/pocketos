@@ -347,6 +347,8 @@ static ScreenPtr agent_screen() {
 static ScreenPtr hub_screen() {
     return simple([](SimpleScreen *s, lv_obj_t *root) {
         Page p = page(root, "Agent Hub", ICON_SCROLL_TEXT, [] { nav::push(templates_screen()); });
+        // Projects and sign-ins change on the computer while the link stays up.
+        s->shown = [] { if (link::state() == LinkState::Online && link::has_cap("agent.use")) hub::reload(); };
         s->subs.push_back(subscribe(Topic::Link, [s](const Event &) { s->refresh(); }));
         if (offline_state(p.body)) return;
         if (!link::has_cap("agent.use")) { empty_state(p.body, ICON_SHIELD, "Not allowed", "Agent access is turned off for this device in the companion app."); return; }
