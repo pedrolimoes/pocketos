@@ -1,0 +1,164 @@
+{
+  "description": "Test vectors for protocol/PROTOCOL.md section 3. device_id enters every message as its 32 ASCII characters, not as 16 decoded bytes. The code is a zero-padded six-digit string.",
+  "version": 1,
+  "auth": [
+    {
+      "name": "basic",
+      "device_id": "00112233445566778899aabbccddeeff",
+      "secret": {
+        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      },
+      "snonce": {
+        "hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "b64": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8="
+      },
+      "cnonce": {
+        "hex": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+        "b64": "YGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn8="
+      },
+      "fp": {
+        "hex": "b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+        "b64": "tSzu9+ECKR8Gksqg8XCu7fQAYipHv4ozsvi4rInTtsY="
+      },
+      "client_message_hex": "706f636b65746f732d617574682d763120636c69656e743030313132323333343435353636373738383939616162626363646465656666202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7fb52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+      "client_mac": {
+        "hex": "8f09e739bc2573db946678787cf7f8b44ff10ca6c60d5973e5d8981304e64be7",
+        "b64": "jwnnObwlc9uUZnh4fPf4tE/xDKbGDVlz5diYEwTmS+c="
+      },
+      "server_message_hex": "706f636b65746f732d617574682d7631207365727665723030313132323333343435353636373738383939616162626363646465656666606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3fb52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+      "server_mac": {
+        "hex": "c115fa1b992327f9c97bcaf15596c0ffe8ab3456300c49841155c16856e9943c",
+        "b64": "wRX6G5kjJ/nJe8rxVZbA/+irNFYwDEmEEVXBaFbplDw="
+      }
+    },
+    {
+      "name": "all ones secret, high bytes",
+      "device_id": "deadbeefdeadbeefdeadbeefdeadbeef",
+      "secret": {
+        "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "b64": "//////////////////////////////////////////8="
+      },
+      "snonce": {
+        "hex": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f",
+        "b64": "8PHy8/T19vf4+fr7/P3+/wABAgMEBQYHCAkKCwwNDg8="
+      },
+      "cnonce": {
+        "hex": "c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7",
+        "b64": "yMnKy8zNzs/Q0dLT1NXW19jZ2tvc3d7f4OHi4+Tl5uc="
+      },
+      "fp": {
+        "hex": "a2fd409f06687252af4fb70954865fefa2bc0c70b790f903e7db49858313d6c6",
+        "b64": "ov1AnwZoclKvT7cJVIZf76K8DHC3kPkD59tJhYMT1sY="
+      },
+      "client_message_hex": "706f636b65746f732d617574682d763120636c69656e746465616462656566646561646265656664656164626565666465616462656566f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0fc8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7a2fd409f06687252af4fb70954865fefa2bc0c70b790f903e7db49858313d6c6",
+      "client_mac": {
+        "hex": "d60b428661c8a7be7ba939dce6c29b33c9e095c5f8ec78c9478abfde71ed4eb9",
+        "b64": "1gtChmHIp757qTnc5sKbM8nglcX47HjJR4q/3nHtTrk="
+      },
+      "server_message_hex": "706f636b65746f732d617574682d7631207365727665726465616462656566646561646265656664656164626565666465616462656566c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0fa2fd409f06687252af4fb70954865fefa2bc0c70b790f903e7db49858313d6c6",
+      "server_mac": {
+        "hex": "cea8a2985dcf1585559d2b0cf15c06b9175598c68fd82267b1a2d557bf0f480d",
+        "b64": "zqiimF3PFYVVnSsM8VwGuRdVmMaP2CJnsaLVV78PSA0="
+      }
+    }
+  ],
+  "pairing": [
+    {
+      "name": "basic",
+      "device_id": "00112233445566778899aabbccddeeff",
+      "nd": {
+        "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "b64": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+      },
+      "ns": {
+        "hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+        "b64": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8="
+      },
+      "fp": {
+        "hex": "b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+        "b64": "tSzu9+ECKR8Gksqg8XCu7fQAYipHv4ozsvi4rInTtsY="
+      },
+      "commit_message_hex": "706f636b65746f732d706169722d7631404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f3030313132323333343435353636373738383939616162626363646465656666b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+      "commit": {
+        "hex": "e737e98e168fa1be05ca3ab81ffd85fcbaa9732e223e2ad2bbccedd5bea1b429",
+        "b64": "5zfpjhaPob4Fyjq4H/2F/Lqpcy4iPirSu8zt1b6htCk="
+      },
+      "sas_message_hex": "706f636b65746f732d7361732d7631b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f3030313132323333343435353636373738383939616162626363646465656666",
+      "sas_sha256_hex": "924ef12c2d74e8fba79cf96e62f0226d9f9e9d0ec0f31a45a3bb2b30fb79035f",
+      "code": "647084"
+    },
+    {
+      "name": "same nonces, other certificate (man in the middle)",
+      "device_id": "00112233445566778899aabbccddeeff",
+      "nd": {
+        "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "b64": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+      },
+      "ns": {
+        "hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+        "b64": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8="
+      },
+      "fp": {
+        "hex": "a2fd409f06687252af4fb70954865fefa2bc0c70b790f903e7db49858313d6c6",
+        "b64": "ov1AnwZoclKvT7cJVIZf76K8DHC3kPkD59tJhYMT1sY="
+      },
+      "commit_message_hex": "706f636b65746f732d706169722d7631404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f3030313132323333343435353636373738383939616162626363646465656666a2fd409f06687252af4fb70954865fefa2bc0c70b790f903e7db49858313d6c6",
+      "commit": {
+        "hex": "dbb9b39894c93a59f64774427439009d46a4755976adb7cd6241cf74de785ba5",
+        "b64": "27mzmJTJOln2R3RCdDkAnUakdVl2rbfNYkHPdN54W6U="
+      },
+      "sas_message_hex": "706f636b65746f732d7361732d7631a2fd409f06687252af4fb70954865fefa2bc0c70b790f903e7db49858313d6c6404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f3030313132323333343435353636373738383939616162626363646465656666",
+      "sas_sha256_hex": "2a042ba8e7440da0e0f233645c0898458508dd9f4347456b13432d9c55e7b8fd",
+      "code": "916392"
+    },
+    {
+      "name": "other device",
+      "device_id": "deadbeefdeadbeefdeadbeefdeadbeef",
+      "nd": {
+        "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "b64": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+      },
+      "ns": {
+        "hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+        "b64": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8="
+      },
+      "fp": {
+        "hex": "b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+        "b64": "tSzu9+ECKR8Gksqg8XCu7fQAYipHv4ozsvi4rInTtsY="
+      },
+      "commit_message_hex": "706f636b65746f732d706169722d7631404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f6465616462656566646561646265656664656164626565666465616462656566b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+      "commit": {
+        "hex": "7106b1b7f70544c0bcd959443cc7e66688b81538470d76b49fa135de307245f7",
+        "b64": "cQaxt/cFRMC82VlEPMfmZoi4FThHDXa0n6E13jByRfc="
+      },
+      "sas_message_hex": "706f636b65746f732d7361732d7631b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f6465616462656566646561646265656664656164626565666465616462656566",
+      "sas_sha256_hex": "043d3a77cd0e2ef4739463d405286fa2fa4659f6d138fa7bf84cac8dd3314090",
+      "code": "121527"
+    },
+    {
+      "name": "leading zeros",
+      "device_id": "00112233445566778899aabbccddeeff",
+      "nd": {
+        "hex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "b64": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+      },
+      "ns": {
+        "hex": "6458db2c2224da2e1e04bb81a29de919e9b5f2ba6a1344677ad9ca22a4c2897b",
+        "b64": "ZFjbLCIk2i4eBLuBop3pGem18rpqE0RnetnKIqTCiXs="
+      },
+      "fp": {
+        "hex": "b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+        "b64": "tSzu9+ECKR8Gksqg8XCu7fQAYipHv4ozsvi4rInTtsY="
+      },
+      "commit_message_hex": "706f636b65746f732d706169722d7631404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f3030313132323333343435353636373738383939616162626363646465656666b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6",
+      "commit": {
+        "hex": "e737e98e168fa1be05ca3ab81ffd85fcbaa9732e223e2ad2bbccedd5bea1b429",
+        "b64": "5zfpjhaPob4Fyjq4H/2F/Lqpcy4iPirSu8zt1b6htCk="
+      },
+      "sas_message_hex": "706f636b65746f732d7361732d7631b52ceef7e102291f0692caa0f170aeedf400622a47bf8a33b2f8b8ac89d3b6c6404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f6458db2c2224da2e1e04bb81a29de919e9b5f2ba6a1344677ad9ca22a4c2897b3030313132323333343435353636373738383939616162626363646465656666",
+      "sas_sha256_hex": "5e88823eb6584da052e42cc6690fdbb1d6aaf67292ed0fbf86fb831ba8355652",
+      "code": "004542"
+    }
+  ]
+}

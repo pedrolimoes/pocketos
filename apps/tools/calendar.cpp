@@ -167,7 +167,9 @@ ScreenPtr month_screen() {
         };
         if (valid && (m->year != now.tm_year + 1900 || m->month != now.tm_mon + 1)) {
             lv_obj_t *b = button(p.header, "Today", [s, m, now] { *m = {now.tm_year + 1900, now.tm_mon + 1}; s->refresh(); }, Btn::Ghost);
-            lv_obj_set_style_pad_hor(b, 6, 0);
+            lv_obj_set_style_pad_hor(b, 4, 0);
+            lv_obj_set_style_text_font(p.title, font(Font::Medium), 0);  // makes room for the button
+            one_line(p.title);
         }
         icon_button(p.header, ICON_CHEVRON_UP, [move] { move(-1); });
         icon_button(p.header, ICON_CHEVRON_DOWN, [move] { move(1); });

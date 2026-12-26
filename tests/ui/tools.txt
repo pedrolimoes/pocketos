@@ -86,6 +86,77 @@ wait 200
 expect An empty note was not saved
 expect_not No notes yet
 home
+open notes
+wait 300
+back
+open notes
+wait 300
+tap 220 44
+wait 200
+type Amber lamp size
+tap_text Save
+wait 300
+home
+open notes
+wait 300
+back
+open notes
+wait 300
+tap 220 44
+wait 200
+type Bicycle tyre
+tap_text Save
+wait 300
+home
+open notes
+wait 300
+back
+open notes
+wait 300
+tap 220 44
+wait 200
+type Copper wire
+tap_text Save
+wait 300
+home
+open notes
+wait 300
+back
+open notes
+wait 300
+tap 220 44
+wait 200
+type Drill bits
+tap_text Save
+wait 300
+home
+open notes
+wait 300
+back
+open notes
+wait 300
+# five notes: search appears
+expect Bicycle tyre
+tap_text Search
+wait 200
+type COPPER
+tap 200 25
+wait 300
+expect Copper wire
+expect_not Bicycle tyre
+tap 210 101
+wait 300
+expect Bicycle tyre
+tap_text Search
+wait 200
+type quartz
+tap 200 25
+wait 300
+expect Nothing found
+tap 210 101
+wait 300
+expect_not Nothing found
+home
 
 # ---- alarm ----
 open clock
@@ -109,6 +180,20 @@ expect Weekends
 open calendar
 wait 300
 expect_app calendar
+# months: next, previous, and back to the current one
+expect_not Today
+tap 220 44
+wait 300
+expect Today
+tap_text Today
+wait 300
+expect_not Today
+tap 182 44
+wait 300
+expect Today
+tap 220 44
+wait 300
+expect_not Today
 tap_text 15
 wait 300
 expect Nothing planned
@@ -155,7 +240,8 @@ tap 182 44
 wait 200
 tap_text Delete
 wait 300
-expect No notes yet
+expect_not Zebra shopping
+expect Copper wire
 open clock
 wait 300
 expect Next alarm
@@ -270,7 +356,8 @@ expect_app home
 # restart
 open notes
 wait 300
-expect No notes yet
+expect_not Zebra shopping
+expect Copper wire
 open clock
 wait 300
 expect No alarm set

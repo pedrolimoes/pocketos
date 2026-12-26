@@ -13,7 +13,7 @@ static ScreenPtr game_center() {
         *seen = records_version();
         s->shown = [s, seen] { if (*seen != records_version()) s->refresh(); };
         Page p = page(root, "Game Center");
-        segments(p.body, {"Games", "Scores"}, *tab, [s, tab](int i) { *tab = i; s->refresh(); });
+        segments(p.body, {"Games", "Scores"}, *tab, [s, tab, body = p.body](int i) { *tab = i; lv_obj_scroll_to_y(body, 0, LV_ANIM_OFF); s->refresh(); });
         if (*tab == 0) {
             bool wide = lv_display_get_horizontal_resolution(nullptr) > 300;
             int cols = wide ? 3 : 2, gap = wide ? 8 : 12, w = ((wide ? 300 : 220) + gap) / cols - gap;  // 104, the width of a preview

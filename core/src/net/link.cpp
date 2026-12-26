@@ -329,9 +329,10 @@ static std::string session(TlsClient &c, uint32_t gen) {
         int r = c.recv_frame(10, type, p);
         if (r < 0) return "Connection lost";
         uint32_t now = hal().ms();
+        // Also while data keeps arriving: the companion drops a device it does not hear from.
+        if (now - last_ping > 10000) { last_ping = now; if (!c.send_frame(1, "{\"t\":\"ping\"}")) return "Connection lost"; }
         if (r == 0) {
             if (now - last_rx > 30000) return "The computer stopped responding";
-            if (now - last_ping > 10000) { last_ping = now; if (!c.send_frame(1, "{\"t\":\"ping\"}")) return "Connection lost"; }
             continue;
         }
         last_rx = now;

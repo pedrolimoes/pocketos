@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pocketos-companion"
+version = "0.1.0"
+description = "Desktop companion service for PocketOS devices"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "claude-agent-sdk>=0.2.200",
+  "cryptography>=43",
+  "keyring>=25",
+  "nvidia-ml-py>=12",
+  "pillow>=10",
+  "psutil>=6",
+  "pystray>=0.19",
+  "comtypes>=1.4; sys_platform == 'win32'",
+  "pycaw>=20240210; sys_platform == 'win32'",
+  "pywin32>=306; sys_platform == 'win32'",
+  "winrt-runtime>=3; sys_platform == 'win32'",
+  "winrt-Windows.Foundation>=3; sys_platform == 'win32'",
+  "winrt-Windows.Foundation.Collections>=3; sys_platform == 'win32'",
+  "winrt-Windows.Media>=3; sys_platform == 'win32'",
+  "winrt-Windows.Media.Control>=3; sys_platform == 'win32'",
+  "winrt-Windows.Storage.Streams>=3; sys_platform == 'win32'",
+  "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[project.scripts]
+pocketos-companion = "pocketos_companion.cli:main"
+
+[tool.setuptools]
+packages = [
+  "pocketos_companion",
+  "pocketos_companion.agents",
+  "pocketos_companion_windows",
+  "pocketos_companion_macos",
+]
+
+[tool.setuptools.package-dir]
+pocketos_companion = "common/pocketos_companion"
+pocketos_companion_windows = "windows/pocketos_companion_windows"
+pocketos_companion_macos = "macos/pocketos_companion_macos"
