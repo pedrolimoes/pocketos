@@ -1,0 +1,17 @@
+.venv/
+node_modules/
+build/
+build-*/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+simulator/state/
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/settings.local.json
