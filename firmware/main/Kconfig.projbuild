@@ -1,0 +1,150 @@
+menu "PocketOS board"
+
+    choice POS_BOARD
+        prompt "Board profile"
+        default POS_BOARD_ES3C28P
+        config POS_BOARD_ES3C28P
+            bool "LCDWIKI ES3C28P (2.8 inch 240x320 IPS, capacitive) - UNVERIFIED for the Hosyond board"
+        config POS_BOARD_CUSTOM
+            bool "Custom pins"
+    endchoice
+
+    config POS_BOARD_NAME
+        string "Name shown in System info"
+        default "ES3C28P profile"
+
+    config POS_BOARD_VERIFIED
+        bool "Every item in docs/HARDWARE_BRINGUP.md passed on this board"
+        default n
+
+    menu "Display (ILI9341, SPI)"
+        config POS_LCD_SCLK
+            int "SCLK"
+            default 12
+        config POS_LCD_MOSI
+            int "MOSI"
+            default 11
+        config POS_LCD_MISO
+            int "MISO (-1 = none)"
+            default 13
+        config POS_LCD_CS
+            int "CS"
+            default 10
+        config POS_LCD_DC
+            int "DC"
+            default 46
+        config POS_LCD_RST
+            int "Reset (-1 = shared with chip reset)"
+            default -1
+        config POS_LCD_BL
+            int "Backlight"
+            default 45
+        config POS_LCD_MHZ
+            int "SPI clock in MHz"
+            range 10 80
+            default 40
+        config POS_LCD_BGR
+            bool "BGR colour order"
+            default y
+        config POS_LCD_INVERT
+            bool "Invert colours (IPS panels)"
+            default y
+        config POS_LCD_MIRROR_X
+            bool "Mirror X in portrait"
+            default y
+        config POS_LCD_MIRROR_Y
+            bool "Mirror Y in portrait"
+            default n
+    endmenu
+
+    menu "Touch (FT6336 family, I2C)"
+        config POS_TOUCH
+            bool "Capacitive touch present"
+            default y
+        config POS_I2C_SDA
+            int "SDA"
+            default 16
+        config POS_I2C_SCL
+            int "SCL"
+            default 15
+        config POS_TOUCH_RST
+            int "Touch reset (-1 = none)"
+            default 18
+        config POS_TOUCH_ADDR
+            hex "I2C address"
+            default 0x38
+        config POS_TOUCH_SWAP
+            bool "Swap X and Y"
+            default n
+        config POS_TOUCH_MIRROR_X
+            bool "Mirror X"
+            default n
+        config POS_TOUCH_MIRROR_Y
+            bool "Mirror Y"
+            default n
+    endmenu
+
+    menu "Audio (ES8311)"
+        config POS_AUDIO
+            bool "Audio output present"
+            default y
+        config POS_I2S_MCLK
+            int "MCLK"
+            default 4
+        config POS_I2S_BCLK
+            int "BCLK"
+            default 5
+        config POS_I2S_WS
+            int "LRCK"
+            default 7
+        config POS_I2S_DOUT
+            int "Data to codec"
+            default 8
+        config POS_AMP_EN
+            int "Amplifier enable (-1 = none)"
+            default 1
+        config POS_AMP_ACTIVE_LOW
+            bool "Amplifier enable is active low"
+            default y
+            help
+                The vendor page says active low; the community BSP drives it active high.
+                If there is no sound on the real board, change this first.
+    endmenu
+
+    menu "Memory card (SDMMC)"
+        config POS_SD
+            bool "Card slot present"
+            default y
+        config POS_SD_CLK
+            int "CLK"
+            default 38
+        config POS_SD_CMD
+            int "CMD"
+            default 40
+        config POS_SD_D0
+            int "D0"
+            default 39
+        config POS_SD_D1
+            int "D1 (-1 = one-bit bus)"
+            default 41
+        config POS_SD_D2
+            int "D2"
+            default 48
+        config POS_SD_D3
+            int "D3"
+            default 47
+    endmenu
+
+    menu "Battery"
+        config POS_BATTERY
+            bool "Battery voltage input present"
+            default y
+        config POS_BATTERY_GPIO
+            int "ADC1 GPIO"
+            range 1 10
+            default 9
+        config POS_BATTERY_DIVIDER_X100
+            int "Divider ratio x100"
+            default 200
+    endmenu
+endmenu

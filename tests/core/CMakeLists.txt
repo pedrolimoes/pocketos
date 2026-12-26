@@ -1,0 +1,5 @@
+add_executable(pocketos-tests main.cpp ${CMAKE_SOURCE_DIR}/hardware/sim/hal_sim.cpp)
+target_include_directories(pocketos-tests PRIVATE ${CMAKE_SOURCE_DIR}/hardware/sim)
+target_link_libraries(pocketos-tests PRIVATE pocketos SDL2::SDL2-static)
+target_compile_definitions(pocketos-tests PRIVATE VECTORS="${CMAKE_SOURCE_DIR}/protocol/vectors/handshake.json")
+add_test(NAME core COMMAND pocketos-tests)

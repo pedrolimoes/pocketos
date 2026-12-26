@@ -17,11 +17,15 @@ void register_apps() {
     add_notes();
     add_calendar();
     add_calculator();
+    add_decks();
     add_flashlight();
     add_wifi_tools();
     add_device_manager();
     add_system_info();
     add_app_center();
+#ifdef POS_SDK_EXAMPLES
+    add_counter();
+#endif
 }
 
 bool offline_state(lv_obj_t *parent) {

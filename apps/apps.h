@@ -17,6 +17,8 @@ void add_calendar();
 void add_notes();
 void add_flashlight();
 void add_files();
+void add_decks();    // data-driven control packages
+void add_counter();  // sdk/examples, only with POS_SDK_EXAMPLES
 void add_wifi_tools();
 void add_system_info();
 void add_device_manager();

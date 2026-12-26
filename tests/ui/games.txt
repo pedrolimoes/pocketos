@@ -1,0 +1,221 @@
+# Game Center: every game starts, is played, pauses, ends and saves its score.
+# Start with an empty state folder and use --fast. "# restart" splits the file
+# into simulator runs on the same state folder, see tools.txt.
+# games_seed makes the random numbers of every round repeatable.
+drag 120 280 120 60 200
+wait 400
+set lock_on_boot 0
+set games_seed 7
+open games
+wait 300
+expect_app games
+expect Not played yet
+tap_text Scores
+wait 300
+expect No scores yet
+tap_text Games
+wait 300
+
+# ---- Snake: down, right, eat one, hit the wall ----
+tap_text Snake
+wait 300
+expect Swipe anywhere to turn
+tap_text Hard
+wait 100
+expect No score on Hard yet
+tap_text Normal
+wait 100
+tap_text Play
+wait 400
+drag 120 150 120 200 60
+wait 400
+drag 60 150 120 150 60
+wait 200
+# pause freezes the game, resume continues it
+tap 220 20
+wait 200
+expect Paused
+wait 5000
+expect Resume
+expect_not You hit
+tap_text Resume
+wait 3500
+expect You hit the wall
+expect New best
+# the pause button does nothing after the end
+tap 220 20
+wait 200
+expect_not Paused
+tap_text Quit
+wait 300
+expect Best 1
+
+# ---- Pong: returns at least one ball, then loses ----
+tap_text Pong
+wait 300
+expect Three misses
+tap_text Play
+wait 2000
+expect_not Paused
+home
+wait 200
+expect_app home
+# leaving the app paused the game
+open games
+wait 300
+expect Paused
+tap_text Resume
+wait 60000
+expect Game over
+expect New best
+tap_text Quit
+wait 300
+
+# ---- Breakout ----
+tap_text Breakout
+wait 300
+expect tap to launch
+tap_text Play
+wait 500
+drag 120 290 150 290 100
+wait 700
+back
+wait 200
+expect Paused
+tap_text Resume
+wait 60000
+expect Game over
+expect New best
+tap_text Quit
+wait 300
+
+# ---- Sky Hop: keeps its height through the first gate, then drops ----
+tap_text Sky Hop
+wait 300
+expect Fly between the towers
+tap_text Play
+wait 1500
+expect_not Pip
+tap 120 200
+wait 470
+tap 120 200
+wait 470
+tap 120 200
+wait 470
+tap 120 200
+wait 470
+tap 220 20
+wait 200
+expect Paused
+tap_text Resume
+wait 5000
+expect Pip
+expect New best
+tap_text Quit
+wait 300
+
+# ---- Rooftop Run: jump the chimney, meet the drone ----
+tap_text Rooftop Run
+wait 300
+expect Hold the left half to duck
+tap_text Play
+wait 2600
+tap 200 200
+wait 400
+expect_not You ran into
+tap 220 20
+wait 200
+expect Paused
+tap_text Resume
+wait 6000
+expect A drone caught you
+expect New best
+tap_text Play again
+wait 1000
+expect_not A drone caught you
+back
+wait 200
+tap_text Quit
+wait 300
+
+# ---- Memory: one wrong pair, then all eight ----
+tap_text Memory
+wait 300
+expect find a pair
+tap_text Play
+wait 500
+tap 30 70
+tap 90 70
+wait 1200
+tap 220 20
+wait 200
+expect Paused
+tap_text Resume
+wait 500
+tap 30 70
+tap 210 190
+tap 90 70
+tap 150 130
+tap 150 70
+tap 90 250
+tap 210 70
+tap 210 250
+tap 30 130
+tap 90 130
+tap 210 130
+tap 150 190
+tap 30 190
+tap 150 250
+tap 90 190
+tap 30 250
+wait 1500
+expect All pairs found
+expect New best
+tap_text Quit
+wait 300
+
+# restart
+# ---- scores and the chosen level are still there ----
+open games
+wait 300
+expect_not Not played yet
+expect Best 1
+tap_text Scores
+wait 300
+expect Rooftop Run
+expect Memory
+expect 1 game
+expect_not No scores yet
+tap_text Games
+wait 300
+tap_text Snake
+wait 300
+expect Best on Normal: 1
+tap_text Easy
+wait 100
+tap_text Quit
+wait 300
+tap_text Memory
+wait 300
+tap_text Play
+# untouched, the time runs out
+wait 95000
+expect Time is over
+tap_text Quit
+wait 300
+tap_text Scores
+wait 300
+tap_text Reset scores
+wait 200
+expect Reset all scores?
+tap_text Reset
+wait 300
+expect No scores yet
+
+# restart
+open games
+wait 300
+expect Not played yet
+tap_text Snake
+wait 300
+expect No score on Easy yet

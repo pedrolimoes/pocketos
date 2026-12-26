@@ -152,8 +152,8 @@ public:
 
         info_ = card(p.body);
         mem_ = field("Memory", "ram_used");
-        cput_ = field("CPU temperature", "cpu_temp");
-        gput_ = field("GPU temperature", "gpu_temp");
+        cput_ = field("CPU temp.", "cpu_temp");
+        gput_ = field("GPU temp.", "gpu_temp");
         disk_ = field("Storage", "disk_used");
         up_time_ = field("Uptime", "uptime");
         batt_ = field("Battery", "battery");

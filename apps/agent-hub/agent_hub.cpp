@@ -67,7 +67,7 @@ public:
         lv_obj_set_style_pad_row(body_, 8, 0);
         slot_ = column(root, 0);
         lv_obj_set_style_pad_hor(slot_, 8, 0);
-        bar_ = line(root, 8);
+        bar_ = line(root, 0);  // one of the two buttons is always hidden
         lv_obj_set_style_pad_hor(bar_, kPad, 0);
         lv_obj_set_style_pad_ver(bar_, 4, 0);
         stop_ = button(bar_, "Stop", [this] {
@@ -147,13 +147,17 @@ private:
         }
         std::string t = e.text;
         while (!t.empty() && t.back() == '\n') t.pop_back();
+        t.erase(0, t.find_first_not_of('\n'));
         set_text(v.text, t);
+        (t.empty() ? lv_obj_add_flag : lv_obj_remove_flag)(v.obj, LV_OBJ_FLAG_HIDDEN);
     }
 
     void show_approval(hub::Run &r) {
         if (r.approval.req == shown_req_) return;
         shown_req_ = r.approval.req;
         if (approval_) { lv_obj_delete(approval_); approval_ = nullptr; }
+        // The answer gets the whole width; stopping stays possible by denying first.
+        (shown_req_.empty() ? lv_obj_remove_flag : lv_obj_add_flag)(bar_, LV_OBJ_FLAG_HIDDEN);
         if (shown_req_.empty()) return;
         approval_ = card(slot_);
         lv_obj_set_style_border_width(approval_, 1, 0);
@@ -163,9 +167,11 @@ private:
         lv_obj_t *t = label(h, r.approval.title, Font::Medium);
         lv_obj_set_width(t, 10);
         grow(t);
+        lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
+        if (r.approval.title.size() > 24) lv_obj_set_height(t, 2 * lv_font_get_line_height(font(Font::Medium)));
         // The exact command or path stays readable in full: the box scrolls instead of cutting it.
         lv_obj_t *box_ = column(approval_, 0);
-        lv_obj_set_style_max_height(box_, 74, 0);
+        lv_obj_set_style_max_height(box_, 96, 0);
         lv_obj_add_flag(box_, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(box_, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_width(label(box_, r.approval.detail, Font::Mono), lv_pct(100));
@@ -364,12 +370,12 @@ static ScreenPtr hub_screen() {
         color(st.sub, a->available ? pal().ok : pal().danger);
 
         const hub::Project *pr = hub::project(hub::current_project());
-        if (pr) row(p.body, ICON_FOLDER, pr->name, clip(pr->path, 60), "", [] {
+        if (pr) one_line(row(p.body, ICON_FOLDER, pr->name, pr->path, "", [] {
             std::vector<std::string> n;
             int k = 0;
             for (int i = 0; i < (int)hub::projects().size(); i++) { n.push_back(hub::projects()[i].name); if (hub::projects()[i].id == hub::current_project()) k = i; }
             choose("Project", n, k, [](int i) { hub::select_project(hub::projects()[i].id); });
-        }, pal().accent);
+        }, pal().accent).sub);
         else row(p.body, ICON_FOLDER, "No approved project", "Add a folder in the companion app", "", [] { hub::reload(); }, pal().warn);
 
         bool ready = a->available && pr;

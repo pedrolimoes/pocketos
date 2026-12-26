@@ -19,6 +19,7 @@
 #define LV_DRAW_SW_SHADOW_CACHE_SIZE 0
 #define LV_DRAW_SW_CIRCLE_CACHE_SIZE 8
 
+#define LV_TXT_BREAK_CHARS " ,;-"  // paths and identifiers stay readable
 #define LV_USE_LOG 1
 #define LV_LOG_LEVEL LV_LOG_LEVEL_WARN
 #define LV_LOG_PRINTF 1

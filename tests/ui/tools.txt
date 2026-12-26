@@ -1,0 +1,281 @@
+# Tools apps: calculator, notes, clock, calendar, flashlight.
+# Start with an empty state folder and use --fast. "# restart" splits the file:
+# run each part as its own simulator process on the same state folder, so that
+# persistence is really checked. The simulator itself skips the line as a comment.
+drag 120 280 120 60 200
+wait 400
+set lock_on_boot 0
+
+# ---- calculator ----
+open calculator
+wait 300
+expect_app calculator
+tap_text 2
+tap_text +
+tap_text 3
+tap_text ×
+tap_text 4
+expect = 14
+tap_text =
+expect 2+3×4
+expect 14
+expect_not = 14
+# an operator continues from the result, at full precision
+tap_text ÷
+tap_text 3
+tap_text =
+expect 4.66666666667
+tap_text ×
+tap_text 3
+tap_text =
+expect 14
+# no binary rounding noise
+tap_text C
+tap_text .
+tap_text 1
+tap_text +
+tap_text .
+tap_text 2
+expect = 0.3
+expect_not 0.30000
+# missing closing parenthesis, percent of a sum
+tap_text C
+tap_text 2
+tap_text 0
+tap_text 0
+tap_text +
+tap_text 1
+tap_text 0
+tap_text %
+expect = 220
+tap_text =
+# division by zero is a message, and editing goes on
+tap_text C
+tap_text 5
+tap_text ÷
+tap_text 0
+tap_text =
+expect Can't divide by zero
+tap 218 86
+tap_text 2
+expect = 2.5
+tap_text =
+back
+wait 200
+expect_app home
+
+# ---- notes ----
+open notes
+wait 300
+expect_app notes
+expect No notes yet
+tap_text New note
+wait 200
+type Zebra shopping
+tap_text Save
+wait 300
+expect Changed
+back
+wait 300
+expect Zebra shopping
+# an empty note is refused
+tap 220 44
+wait 200
+tap_text Save
+wait 200
+expect An empty note was not saved
+expect_not No notes yet
+home
+
+# ---- alarm ----
+open clock
+wait 300
+expect_app clock
+expect No alarm set
+tap_text Alarm
+wait 200
+expect No alarms
+tap_text Add alarm
+wait 300
+tap 68 82
+tap_text Sat
+tap_text Sun
+tap_text Save alarm
+wait 300
+expect 08:00
+expect Weekends
+
+# ---- calendar ----
+open calendar
+wait 300
+expect_app calendar
+tap_text 15
+wait 300
+expect Nothing planned
+tap_text Add event
+wait 200
+type Dentist visit
+tap_text Next
+wait 300
+tap_text Set a time
+wait 200
+tap_text Add event
+wait 300
+expect Dentist visit
+expect 09:00
+wait 2500
+
+# restart
+# ---- everything survived; then it can be deleted ----
+open calculator
+wait 300
+tap 220 44
+wait 300
+expect History
+expect 200+10%
+expect 4.66666666667
+home
+open notes
+wait 300
+tap_text Zebra shopping
+wait 300
+tap 220 44
+wait 200
+type , milk
+tap_text Save
+wait 300
+expect Zebra shopping, milk
+tap 182 44
+wait 200
+expect Delete note?
+tap_text Cancel
+wait 200
+expect Changed
+tap 182 44
+wait 200
+tap_text Delete
+wait 300
+expect No notes yet
+open clock
+wait 300
+expect Next alarm
+tap_text Alarm
+wait 200
+expect 08:00
+expect Weekends
+# switch it off, then delete it in the editor
+tap_text 08:00
+wait 200
+tap_text Clock
+wait 200
+expect No alarm set
+tap_text Alarm
+wait 200
+tap 216 125
+wait 300
+expect Edit alarm
+tap 220 44
+wait 200
+expect Delete alarm?
+tap_text Delete
+wait 300
+expect No alarms
+open calendar
+wait 300
+tap_text 15
+wait 300
+expect Dentist visit
+expect 09:00
+tap_text Dentist visit
+wait 300
+expect Save changes
+tap 220 44
+wait 200
+expect Delete event?
+tap_text Delete
+wait 300
+expect Nothing planned
+
+# ---- timer: rings over another app, one more minute, then stop ----
+open clock
+wait 300
+tap_text Timer
+wait 200
+tap_text 1 min
+wait 200
+tap_text Start timer
+wait 500
+expect of 01:00
+tap_text Pause
+wait 5000
+expect Paused
+tap_text Resume
+wait 300
+open notes
+wait 50000
+expect_not Time is up
+wait 11000
+expect Time is up
+tap_text +1 min
+wait 300
+expect_not Time is up
+wait 61000
+expect Time is up
+tap_text Stop
+wait 300
+expect_not Time is up
+expect_app notes
+
+# ---- stopwatch keeps running in the background ----
+open clock
+wait 300
+tap_text Stopwatch
+wait 200
+tap_text Start
+wait 2000
+tap_text Lap
+wait 300
+expect Lap 1
+home
+wait 60000
+open clock
+wait 300
+expect 01:0
+tap_text Stop
+wait 200
+tap_text Reset
+wait 300
+expect 00:00.0
+expect_not Lap 1
+
+# ---- flashlight ----
+open flashlight
+wait 300
+expect_app flashlight
+expect Neutral
+tap_text Red
+wait 100
+expect_setting flash_color 3
+# the light hides its controls, the next tap brings them back
+tap 100 100
+wait 200
+expect_not Neutral
+tap 100 100
+wait 200
+expect Neutral
+tap 210 30
+wait 300
+expect_app home
+
+# restart
+open notes
+wait 300
+expect No notes yet
+open clock
+wait 300
+expect No alarm set
+open calendar
+wait 300
+tap_text 15
+wait 300
+expect Nothing planned

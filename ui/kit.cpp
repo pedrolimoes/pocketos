@@ -78,9 +78,25 @@ void on_event(lv_obj_t *o, lv_event_code_t code, std::function<void(lv_event_t *
     }, LV_EVENT_ALL, h);
 }
 
+// LVGL reports a click even when the finger slid far away before lifting.
+static bool lifted_outside(lv_obj_t *o) {
+    lv_indev_t *in = lv_indev_active();
+    if (!in || lv_indev_get_type(in) != LV_INDEV_TYPE_POINTER) return false;
+    lv_point_t p;
+    lv_indev_get_point(in, &p);
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    constexpr int kSlack = 14;
+    return p.x < a.x1 - kSlack || p.x > a.x2 + kSlack || p.y < a.y1 - kSlack || p.y > a.y2 + kSlack;
+}
 void on_click(lv_obj_t *o, Fn fn) {
     lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    on_event(o, LV_EVENT_CLICKED, [fn](lv_event_t *) { sound_tap(); fn(); });
+    on_event(o, LV_EVENT_CLICKED, [o, fn](lv_event_t *) {
+        if (lifted_outside(o)) return;
+        auto run = fn;  // the callback may delete the widget that owns it
+        sound_tap();
+        run();
+    });
 }
 
 void pressable(lv_obj_t *o) {

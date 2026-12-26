@@ -84,14 +84,16 @@ static ScreenPtr windows_screen() {
         }
         if (!st->err.empty()) { empty_state(p.body, ICON_CIRCLE_ALERT, "Could not load", st->err); return; }
         if (st->w.empty()) empty_state(p.body, ICON_LAYERS, "No open windows", "");
-        for (auto &w : st->w)
-            row(p.body, ICON_APP_WINDOW, w.title, w.app, w.active ? "Active" : "", [=] {
+        for (auto &w : st->w) {
+            Row x = row(p.body, ICON_APP_WINDOW, w.title, w.app, w.active ? "Active" : "", [=] {
                 link::request("pc.focus", std::move(Json().set("id", w.id)), s->guard([=](const Reply &r) {
                     if (!r.ok) { alert("Could not switch", r.msg); return; }
                     for (auto &x : st->w) x.active = x.id == w.id;
                     s->refresh();
                 }));
             });
+            if (x.sub) one_line(x.sub);
+        }
     });
 }
 
@@ -115,7 +117,7 @@ static ScreenPtr power_screen() {
             return;
         }
         if (!link::has_cap("power.control")) { empty_state(p.body, ICON_SHIELD, "Not allowed yet", "Power control is off for this device. Turn it on in the companion app."); return; }
-        static const char *kDry = "The companion runs with --dry-run, so nothing happened on the computer.";
+        static const char *kDry = "Power actions are set to dry run in the companion, so nothing happened on the computer.";
         auto two_step = [](const char *action, const char *title, const char *text, const char *verb) {
             std::string a = action, t = title, x = text, v = verb;
             return [=] {
@@ -247,7 +249,8 @@ static ScreenPtr pc_screen() {
         muted(h, "Connected");
 
         if (link::has_cap("media.control")) {
-            lv_obj_t *l = line(card(p.body), 10);
+            lv_obj_t *vc = card(p.body), *l = line(vc, 10);
+            lv_obj_set_style_pad_ver(vc, 2, 0);
             auto store_reply = s->guard([=](const Reply &r) {
                 if (!r.ok) { if (vol->known) alert("Volume", r.msg); return; }
                 vol->known = true;

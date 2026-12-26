@@ -1,0 +1,12 @@
+{
+  "pocketos_deck": 1,
+  "name": "OBS Studio",
+  "icon": "video",
+  "description": "Set the same hotkeys in OBS under Settings > Hotkeys",
+  "buttons": [
+    {"name": "Record", "icon": "circle", "color": "#e5484d", "steps": [{"key": "f9", "mods": ["ctrl", "shift"]}]},
+    {"name": "Stop recording", "icon": "square", "steps": [{"key": "f10", "mods": ["ctrl", "shift"]}]},
+    {"name": "Mute mic", "icon": "volume-x", "steps": [{"key": "f11", "mods": ["ctrl", "shift"]}]},
+    {"name": "Next scene", "icon": "layers", "steps": [{"key": "f12", "mods": ["ctrl", "shift"]}]}
+  ]
+}

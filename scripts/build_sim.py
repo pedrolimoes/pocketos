@@ -18,12 +18,36 @@ def msvc_env():
     if not out:
         sys.exit("No Visual Studio C++ tools found. Install the 'Desktop development with C++' workload.")
     bat = Path(out) / "VC/Auxiliary/Build/vcvars64.bat"
+    # vcvars takes seconds on an idle machine and minutes on a busy one. Only the
+    # variables it changes are kept, in the build folder, until it is updated.
+    cache = BUILD / "msvc-env.json"
+    stamp = f"{bat}|{bat.stat().st_mtime_ns}|{sorted(p.name for p in (Path(out) / 'VC/Tools/MSVC').iterdir())}"
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if saved["stamp"] == stamp and Path(saved["cl"]).is_file():
+            return {**os.environ, **saved["env"]}
+    except (OSError, ValueError, KeyError):
+        pass
     env = subprocess.run(f'"{bat}" >nul && "{sys.executable}" -c "import os,json;print(json.dumps(dict(os.environ)))"',
                          shell=True, capture_output=True, text=True, check=True).stdout
-    return json.loads(env.strip().splitlines()[-1])
+    env = json.loads(env.strip().splitlines()[-1])
+    if cl := shutil.which("cl", path=env.get("PATH", env.get("Path", ""))):
+        changed = {k: v for k, v in env.items() if os.environ.get(k) != v}
+        BUILD.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"stamp": stamp, "cl": cl, "env": changed}), encoding="utf-8")
+    return env
+
+
+def lower_priority():
+    if os.name == "nt":
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)  # below normal, inherited by the compiler
+    else:
+        os.nice(15)
 
 
 def main():
+    lower_priority()
     ap = argparse.ArgumentParser()
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--target")
@@ -42,7 +66,9 @@ def main():
         if deps := os.environ.get("POCKETOS_DEPS"):
             cmd += [f"-DFETCHCONTENT_SOURCE_DIR_{n.upper()}={Path(deps, n).as_posix()}" for n in ("lvgl", "cjson", "mbedtls", "sdl2")]
         subprocess.run(cmd, check=True, env=env)
-    cmd = [cmake, "--build", BUILD] + (["--target", a.target] if a.target else [])
+    # Leaves the computer usable while it builds.
+    jobs = max(1, (os.cpu_count() or 2) - 2)
+    cmd = [cmake, "--build", BUILD, "-j", str(jobs)] + (["--target", a.target] if a.target else [])
     sys.exit(subprocess.run(cmd, env=env).returncode)
 
 

@@ -114,7 +114,7 @@ void open_recents();
 void build_bar() {
     if (g_bar) lv_obj_delete(g_bar);
     if (g_handle) lv_obj_delete(g_handle);
-    g_bar = line(lv_layer_top(), 6);
+    g_bar = line(lv_layer_top(), 4);
     lv_obj_set_size(g_bar, lv_pct(100), kStatusH);
     lv_obj_set_style_pad_hor(g_bar, 10, 0);
     lv_obj_t *name = line(g_bar, 0);
@@ -465,8 +465,14 @@ void unlock_now() {
 
 void show_pin_pad() {
     static std::string entered;
-    static int failures;
     static uint32_t blocked_until;
+    static bool first = true;
+    // Wrong tries are stored, so a restart neither forgets them nor skips the wait.
+    auto wait_seconds = [](int failures) { return failures < 5 ? 0 : std::min(30 << std::min(failures - 5, 5), 960); };
+    if (first) {
+        first = false;
+        if (int w = wait_seconds(settings::get_int("pin_fails", 0))) blocked_until = hal().ms() + w * 1000;
+    }
     entered.clear();
     lv_obj_t *p = box(g_lock);
     lv_obj_set_size(p, lv_pct(100), lv_pct(100));
@@ -483,14 +489,19 @@ void show_pin_pad() {
     lv_obj_set_width(grid, 3 * 58 + 16);
     lv_obj_set_style_pad_gap(grid, 8, 0);
     lv_obj_align(grid, LV_ALIGN_BOTTOM_MID, 0, wide ? -6 : -16);
-    auto submit = [title, dots] {
-        if (hal().ms() < blocked_until) return;
-        if (pin_hash(entered) == settings::get("pin_hash")) { failures = 0; entered.clear(); unlock_now(); return; }
+    auto submit = [title, dots, wait_seconds] {
+        if (hal().ms() < blocked_until) {
+            set_text(title, format("Wait %d s", (int)((blocked_until - hal().ms()) / 1000) + 1));
+            entered.clear();
+            set_text(dots, " ");
+            return;
+        }
+        if (pin_hash(entered) == settings::get("pin_hash")) { settings::set_int("pin_fails", 0); entered.clear(); unlock_now(); return; }
         entered.clear();
         set_text(dots, " ");
-        failures++;
-        if (failures >= 5) {
-            int wait = LV_MIN(30 << (failures - 5), 960);
+        int failures = settings::get_int("pin_fails", 0) + 1;
+        settings::set_int("pin_fails", failures);
+        if (int wait = wait_seconds(failures)) {
             blocked_until = hal().ms() + wait * 1000;
             set_text(title, format("Wrong PIN. Wait %d s", wait));
         } else set_text(title, "Wrong PIN");
@@ -508,7 +519,6 @@ void show_pin_pad() {
         }, key == ICON_CHECK ? Btn::Primary : Btn::Normal);
         lv_obj_set_size(b, 58, wide ? 36 : 44);
     }
-    after(1, [dots] { (void)dots; });
 }
 
 void update_lock() {
@@ -623,7 +633,8 @@ void on_notification(const Event &e) {
     const Notification &n = notifications::all().front();
     if (!settings::get_bool("notify_" + n.app, true)) return;
     const AppInfo *a = apps::find(n.app);
-    if (!g_panel) toast(n.title, a ? a->glyph : ICON_BELL);
+    // The open app already shows its own news; a toast would only cover its buttons.
+    if (!g_panel && n.app != g_current) toast(n.title, a ? a->glyph : ICON_BELL);
     sound_play(n.level == "error" ? 330 : 880, 90);
 }
 
