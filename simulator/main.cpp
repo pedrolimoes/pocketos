@@ -196,6 +196,14 @@ struct Script {
             lv_obj_t *none = nullptr;
             for (lv_obj_t *r : {lv_screen_active(), lv_layer_top(), lv_layer_sys()})
                 walk(r, [](lv_obj_t *o) { std::string t = text_of(o); if (!t.empty()) printf("| %s\n", t.c_str()); return false; }, none);
+        } else if (c == "hit") {  // the widget chain under a point, for layout debugging
+            lv_point_t at{};
+            a >> at.x >> at.y;
+            lv_obj_t *o = nullptr;
+            for (lv_obj_t *r : {lv_layer_sys(), lv_layer_top(), lv_screen_active()}) if (!o) o = lv_indev_search_obj(r, &at);
+            for (; o; o = lv_obj_get_parent(o))
+                printf("| %dx%d%s%s%s top %d bottom %d \"%s\"\n", (int)lv_obj_get_width(o), (int)lv_obj_get_height(o), lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLLABLE) ? " scroll" : "",
+                       lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLL_CHAIN_VER) ? " chain" : "", lv_obj_has_flag(o, LV_OBJ_FLAG_CLICKABLE) ? " click" : "", (int)lv_obj_get_scroll_top(o), (int)lv_obj_get_scroll_bottom(o), text_of(o).c_str());
         } else if (c == "stats") {
             lv_mem_monitor_t mon;
             lv_mem_monitor(&mon);
@@ -319,6 +327,7 @@ int main(int argc, char **argv) {
         if (fast) hw.advance(5); else SDL_Delay(4);
     }
     fflush(stdout);
+    hw.kv_set("system", "boots", "0");  // a clean exit is not a failed start
     // Network threads are detached; leave without running their destructors.
     std::quick_exit(script.failed ? 1 : 0);
 }

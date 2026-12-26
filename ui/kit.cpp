@@ -198,7 +198,8 @@ Row row(lv_obj_t *p, const char *glyph, const std::string &title, const std::str
     r.obj = line(p, 10);
     lv_obj_add_style(r.obj, &st_card, 0);
     lv_obj_set_style_pad_ver(r.obj, 6, 0);
-    lv_obj_set_style_min_height(r.obj, 42, 0);
+    // LVGL cannot centre a content-sized track inside min_height, so single-line rows get a fixed height.
+    if (sub.empty()) lv_obj_set_height(r.obj, 42);
     lv_obj_add_style(r.obj, &st_disabled, LV_STATE_DISABLED);
     if (glyph) {
         lv_obj_t *i = icon(r.obj, glyph, 20);
@@ -217,8 +218,8 @@ Row row(lv_obj_t *p, const char *glyph, const std::string &title, const std::str
     }
     if (!value.empty()) {
         r.value = muted(r.obj, value);
-        lv_obj_set_style_max_width(r.value, 110, 0);
-        lv_obj_set_style_text_align(r.value, LV_TEXT_ALIGN_RIGHT, 0);
+        lv_obj_set_style_max_width(r.value, 86, 0);
+        one_line(r.value);
     }
     if (fn) {
         color(icon(r.obj, ICON_CHEVRON_RIGHT, 16), g_pal.muted);

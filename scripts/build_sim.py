@@ -1,13 +1,14 @@
 """Configure and build the simulator. On Windows it finds MSVC by itself.
 
     python scripts/build_sim.py [--clean] [--target NAME]
-Set POCKETOS_DEPS to a folder with lvgl/ cjson/ mbedtls/ sdl2/ checkouts to build offline.
+Set POCKETOS_BUILD to use another build folder and
+POCKETOS_DEPS to a folder with lvgl/ cjson/ mbedtls/ sdl2/ checkouts to build offline.
 """
 import argparse, json, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILD = ROOT / "build" / "sim"
+BUILD = Path(os.environ.get("POCKETOS_BUILD", ROOT / "build" / "sim"))
 
 
 def msvc_env():

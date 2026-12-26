@@ -91,6 +91,7 @@ void update_bar() {
     bool hide = s && s->fullscreen();
     (hide ? lv_obj_add_flag : lv_obj_remove_flag)(g_bar, LV_OBJ_FLAG_HIDDEN);
     (hide || on_home ? lv_obj_add_flag : lv_obj_remove_flag)(g_handle, LV_OBJ_FLAG_HIDDEN);
+    if (g_home) (on_home ? lv_obj_remove_flag : lv_obj_add_flag)(g_home, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_text_color(g_bar, on_home ? lv_color_white() : pal().text, 0);
     set_text(g_bar_clock, clock_text());
     WifiStatus w = hal().wifi();
@@ -760,6 +761,7 @@ Page page(lv_obj_t *root, const std::string &title, const char *ag, std::functio
     lv_obj_set_style_pad_hor(p.body, kPad, 0);
     lv_obj_set_style_pad_bottom(p.body, kGap, 0);
     lv_obj_add_flag(p.body, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(p.body, LV_OBJ_FLAG_CLICKABLE);  // so a drag that starts between two rows scrolls too
     lv_obj_set_scroll_dir(p.body, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(p.body, LV_SCROLLBAR_MODE_ACTIVE);
     lv_obj_set_style_bg_color(p.body, pal().muted, LV_PART_SCROLLBAR);
