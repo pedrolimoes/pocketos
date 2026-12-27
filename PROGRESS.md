@@ -49,7 +49,7 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Simulator against companion | 5 of 5 pass, and 1 test of the script runner |
 | Claude CLI against a scripted local model | 3 of 3 pass |
 | Leak check, 45 rounds of opening 18 apps | 71 bytes per opened app after warm-up |
-| Firmware compile, ESP-IDF 5.5.7 | pass: 2,653,024 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
+| Firmware compile, ESP-IDF 5.5.7 | pass: 2,653,552 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
 
 Skipped: the live desktop tests (they move the pointer) and one file-link test
 that needs a Windows permission.
