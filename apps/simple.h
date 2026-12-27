@@ -17,15 +17,15 @@ public:
         timer.stop();
         build_(this, root);
     }
+    // Runs `fn` only while this screen still exists. Defined before its first use: GCC needs that for `auto`.
+    template <class F> auto guard(F fn) {
+        std::weak_ptr<int> alive = alive_;
+        return [alive, fn](auto &&...a) { if (!alive.expired()) fn(std::forward<decltype(a)>(a)...); };
+    }
     void refresh() {
         if (pending_) return;  // the rebuild that is on its way shows the newest state
         pending_ = true;
         ui_post(guard([this] { rebuild(); }));
-    }
-    // Runs `fn` only while this screen still exists.
-    template <class F> auto guard(F fn) {
-        std::weak_ptr<int> alive = alive_;
-        return [alive, fn](auto &&...a) { if (!alive.expired()) fn(std::forward<decltype(a)>(a)...); };
     }
     void on_show() override { if (shown) shown(); }
     void on_hide() override { if (hidden) hidden(); }
