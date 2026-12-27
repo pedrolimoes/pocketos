@@ -25,7 +25,8 @@ CloseApplications=yes
 RestartApplications=no
 
 [Tasks]
-Name: "autostart"; Description: "Start {#Name} when I sign in to Windows"; Flags: unchecked
+; Only offered once: an update must not undo what was chosen in the app since.
+Name: "autostart"; Description: "Start {#Name} when I sign in to Windows"; Flags: unchecked; Check: FirstInstall
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [InstallDelete]
@@ -48,6 +49,20 @@ Filename: "{app}\pocketos-companion.exe"; Parameters: "autostart off"; Flags: ru
 Filename: "{app}\pocketos-companion.exe"; Parameters: "quit"; Flags: runhidden; RunOnceId: "Quit"
 
 [Code]
+var
+  First: Boolean;
+
+function InitializeSetup(): Boolean;
+begin
+  First := not RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6D3F0C52-8B7E-4E0B-9C1B-2F5E7A41C9D4}_is1');
+  Result := True;
+end;
+
+function FirstInstall(): Boolean;
+begin
+  Result := First;
+end;
+
 // Files in use cannot be replaced, so a running companion is asked to close first.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

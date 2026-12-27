@@ -64,7 +64,7 @@ If it says "Turned off in Windows", allow it in Windows Settings, **Apps**, **St
 
 ## Update
 
-Run the newer setup file. It closes the companion, replaces it, and keeps your devices and settings.
+Run the newer setup file. It closes the companion, replaces it, and keeps your devices and settings, including start at sign-in.
 
 ## Uninstall
 

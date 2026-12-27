@@ -24,6 +24,8 @@ from typing import Any
 
 import keyring
 import psutil
+import win32gui
+import win32process
 
 from pocketos_companion.testclient import Client, Credentials
 
@@ -47,6 +49,17 @@ def wait(test: Any, seconds: float) -> Any:
             return result
         time.sleep(0.25)
     return None
+
+
+def visible_windows(pids: set[int]) -> list[str]:
+    found: list[str] = []
+
+    def look(handle: int, _: object) -> None:
+        if win32gui.IsWindowVisible(handle) and win32process.GetWindowThreadProcessId(handle)[1] in pids:
+            found.append(win32gui.GetWindowText(handle) or win32gui.GetClassName(handle))
+
+    win32gui.EnumWindows(look, None)
+    return found
 
 
 async def use(port: int, cli: Any, probe: Path, prompt: bool) -> None:
@@ -136,6 +149,9 @@ def main() -> int:
             check("hidden start also starts the service", status, f"{time.monotonic() - began:.0f} s")
             check("secrets are in the system's keyring", "Master key: keyring" in status)
             check("a second start leaves the first alone", subprocess.run(start, env=env, timeout=30).returncode == 0 and app.poll() is None)
+            # The window opens itself when there is no tray icon, so this proves the icon too.
+            seen = visible_windows({p.pid for p in running()})
+            check("only the tray icon shows", len(running()) >= 2 and not seen, ", ".join(seen))
             asyncio.run(use(port, cli, probe, args.prompt))
             cli("quit")
             check("quit ends every process", wait(lambda: not running(), 5) and app.poll() == 0)

@@ -59,7 +59,8 @@ that needs a Windows permission.
 Windows app, checked on 2026-12-27 with `tests/e2e/windows_app.py --prompt` and
 `tests/e2e/windows_installer.py`: hidden start, keyring, pairing, metrics, volume, windows,
 media state, one real Haiku prompt, quit; install, upgrade and uninstall while it runs.
-**Not verified:** a normal installation by double-click, a real sign-in, a PC that never
+Not tried in the packaged app: mouse and keyboard, clipboard, screen preview, power and
+clicking in its window. **Not verified:** a normal installation by double-click, a real sign-in, a PC that never
 had Python, the firewall question, and Windows 10.
 
 ## Known bugs and limits

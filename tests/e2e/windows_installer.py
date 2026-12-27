@@ -66,12 +66,18 @@ def main() -> int:
         check("the installed app runs", start())
         check("upgrade while it runs", install() == 0 and not running())
         check("the upgraded app runs", start())
+        check("the upgrade keeps start at sign-in on", registry(RUN, "PocketOS Companion"))
+        subprocess.run([APP / "pocketos-companion.exe", "autostart", "off"], env=env, capture_output=True, timeout=30)
+        check("an upgrade does not turn it on again", install() == 0 and not registry(RUN, "PocketOS Companion"))
+        check("the app runs once more", start())
         uninstaller = str(registry(UNINSTALL, "UninstallString")).strip('"')
         subprocess.run([uninstaller, *quiet], env=env, timeout=120, check=True)
         check("uninstall while it runs", wait(lambda: not APP.exists() and not registry(UNINSTALL, "UninstallString"), 30) and not running())
         check("no sign-in entry or shortcut is left", not registry(RUN, "PocketOS Companion") and not SHORTCUT.exists())
         check("settings are kept", (config / "config.json").is_file())
     finally:
+        if (APP / "unins000.exe").is_file():  # a check failed on the way
+            subprocess.run([APP / "unins000.exe", *quiet], env=env, timeout=120)
         for p in running():
             p.kill()
         shutil.rmtree(config, ignore_errors=True)
