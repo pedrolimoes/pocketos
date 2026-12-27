@@ -1,16 +1,18 @@
 """macOS implementation of the companion's platform interface.
 
-IMPLEMENTED BUT NEVER RUN ON A MAC. Only the pure helpers at the top have been
-tested, on Windows. Everything that depends on a permission or an optional
-package reports itself as unavailable when that is missing.
+IMPLEMENTED BUT NEVER RUN ON A MAC. Only what needs no macOS has been tested, on
+Windows. Everything that depends on a permission or an optional package reports
+itself as unavailable when that is missing.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -44,6 +46,7 @@ LETTERS = {
 }  # fmt: skip
 MODS = {"shift": 1 << 17, "ctrl": 1 << 18, "alt": 1 << 19, "meta": 1 << 20}
 PLAYERS = ("Spotify", "Music")
+DOUBLE_CLICK = 0.5  # seconds, the system's default
 
 
 def key_code(key: str) -> tuple[int, bool] | None:
@@ -70,10 +73,13 @@ def parse_volume(output: str) -> tuple[int, bool]:
 
 
 def _run(*command: str, stdin: str | None = None, timeout: float = 10) -> str:
+    # An app has no language in its environment, and pbcopy and pbpaste would then lose accents.
+    env = os.environ | {"LC_ALL": "en_US.UTF-8"}
     try:
         done = subprocess.run(
-            command, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=timeout, check=False
-        )
+            command, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+            check=False, env=env,
+        )  # fmt: skip
     except (OSError, subprocess.TimeoutExpired) as e:
         raise RpcError("unavailable", f"{Path(command[0]).name} did not respond") from e
     if done.returncode != 0:
@@ -93,6 +99,7 @@ class MacPlatform(Platform):
     def __init__(self) -> None:
         self._wheel = [0.0, 0.0]
         self._down: set[str] = set()
+        self._clicks = (0, "", 0.0, (0.0, 0.0))  # how many, with which button, when and where
         self._gpu_name: str | None = None
 
     def os_version(self) -> str:
@@ -153,8 +160,11 @@ class MacPlatform(Platform):
     def _post(event: Any) -> None:
         Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
 
-    def _mouse(self, kind: int, point: Any, button: int) -> None:
-        self._post(Quartz.CGEventCreateMouseEvent(None, kind, point, button))
+    def _mouse(self, kind: int, point: Any, button: int, clicks: int = 0) -> None:
+        event = Quartz.CGEventCreateMouseEvent(None, kind, point, button)
+        if clicks:
+            Quartz.CGEventSetIntegerValueField(event, Quartz.kCGMouseEventClickState, clicks)
+        self._post(event)
 
     def move(self, dx: int, dy: int) -> None:
         q = self._need_control()
@@ -174,7 +184,14 @@ class MacPlatform(Platform):
             "middle": (q.kCGEventOtherMouseDown, q.kCGEventOtherMouseUp, q.kCGMouseButtonCenter),
         }
         press, release, number = kinds[button]
-        self._mouse(press if down else release, q.CGEventGetLocation(q.CGEventCreate(None)), number)
+        at = q.CGEventGetLocation(q.CGEventCreate(None))
+        if down:
+            # Apps do not count clicks themselves: a double click has to say that it is one.
+            count, last, when, (x, y) = self._clicks
+            now = time.monotonic()
+            again = last == button and now - when < DOUBLE_CLICK and abs(at.x - x) < 5 and abs(at.y - y) < 5
+            self._clicks = (count + 1 if again else 1, button, now, (at.x, at.y))
+        self._mouse(press if down else release, at, number, self._clicks[0])
         (self._down.add if down else self._down.discard)(button)
 
     def scroll(self, dy: float, dx: float) -> None:
@@ -326,8 +343,8 @@ class MacPlatform(Platform):
         tell application "{player}"
           if player state is stopped then return ""
           set t to current track
-          return (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & ¬
-            (player state as text) & linefeed & (player position) & linefeed & (duration of t)
+          set song to (name of t) & linefeed & (artist of t) & linefeed & (album of t)
+          return song & linefeed & (player state as text) & linefeed & (player position) & linefeed & (duration of t)
         end tell"""
         parts = _script(source).split("\n")
         if len(parts) != 6:

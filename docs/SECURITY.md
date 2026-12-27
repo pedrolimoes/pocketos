@@ -33,6 +33,8 @@ contents, clipboard text or keys.
   read its pairing secret and Wi-Fi password. Turning on flash encryption and
   secure boot burns fuses permanently, so it is left as a decision for after the
   board is verified. Until then revoke a lost device and change the Wi-Fi password.
+- **The Mac app is not signed by a developer known to Apple**, and the Windows app is not signed
+  at all. Only install one that you built or whose source you trust.
 - **The background picture** can be fetched by every paired device, and the device keeps
   it unencrypted. Choose one you do not mind showing.
 - **The simulator stores its secrets in plain files** in its state folder. It is a

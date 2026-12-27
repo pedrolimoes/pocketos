@@ -62,7 +62,7 @@ class Backend(threading.Thread):
 class Window:
     def __init__(self, config_dir: Path) -> None:
         self._dir = config_dir
-        self._posted: queue.Queue[Callable[[], None]] = queue.Queue()
+        self._posted: queue.SimpleQueue[Callable[[], None]] = queue.SimpleQueue()  # signal handlers use it too
         self.root = tk.Tk()
         self.root.withdraw()
         self.kit = Kit(self.root)
@@ -91,7 +91,7 @@ class Window:
         side = tk.Frame(self.root, bg=SIDE, width=px(190))
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        brand = tk.Label(side, text="PocketOS", font=(self.kit.body[0], 14, "bold"), fg=TEXT, bg=SIDE, anchor="w")
+        brand = tk.Label(side, text="PocketOS", font=self.kit.brand, fg=TEXT, bg=SIDE, anchor="w")
         brand.pack(fill="x", padx=px(20), pady=(px(22), px(18)))
         self._tabs: dict[str, tk.Label] = {}
         for name in PAGES:
@@ -186,7 +186,7 @@ class Window:
         elif page == "Settings":
             s = self._status or {}
             keys = ("name", "port", "address", "lan", "dry_run_power", "key_storage", "config_dir", "background")
-            self._show(page, draw, {k: s.get(k) for k in keys} | {"autostart": self._autostart()})
+            self._show(page, draw, {k: s.get(k) for k in keys} | {"autostart": self._autostart(), "permissions": _permissions()})
         else:
             self.backend.call("logs", lambda e: self._show(page, draw, e), count=200)
 
@@ -385,15 +385,41 @@ class Window:
             Switch(kit, card, s["autostart"] != "off", self._turn_autostart).pack(side="right")
             kit.label(card, "Start when I sign in", font=kit.strong).pack(anchor="w")
             text = "The companion starts hidden, with its icon next to the clock."
+            if sys.platform == "darwin":
+                text = "The companion starts hidden, with its icon in the menu bar. macOS lists it under General, Login Items."
             if s["autostart"] == "blocked":
                 text = "Turned off in Windows. Allow it in Windows Settings, Apps, Startup."
             kit.label(card, text, fg=MUTED, wrap=480).pack(anchor="w")
+        self._permission_cards(s["permissions"])
         where = f"{s['address']}:{s['port']}" if s["lan"] else f"127.0.0.1:{s['port']}"
         key = "the system's keyring" if s["key_storage"] == "keyring" else "a private file, because no keyring is in use"
         card = kit.card(self._body.inner)
         for label, value in (("Address", where), ("Secrets are protected by", key), ("Configuration", s["config_dir"])):
             kit.label(card, label, font=kit.small, fg=MUTED).pack(anchor="w")
             kit.label(card, value or "", wrap=580).pack(anchor="w", pady=(0, px(8)))
+
+    def _permission_cards(self, allowed: dict[str, bool]) -> None:
+        """macOS only: what the user has to allow in System Settings."""
+        kit, px = self.kit, self.kit.px
+        for key, title, text in (
+            ("control", "Accessibility", "Needed for a device's touchpad and keyboard."),
+            ("screen", "Screen Recording", "Needed for a device's screen preview."),
+        ):
+            if key not in allowed:
+                continue
+            card = kit.card(self._body.inner)
+            if allowed[key]:
+                kit.label(card, "Allowed", fg=OK).pack(side="right")
+            else:
+                kit.button(card, "Allow", lambda key=key: self._ask_permission(key)).pack(side="right", padx=(px(12), 0))
+                text += " Turn on PocketOS Companion in the list that opens, then quit and open it again."
+            kit.label(card, title, font=kit.strong).pack(anchor="w")
+            kit.label(card, text, fg=MUTED, wrap=480).pack(anchor="w")
+
+    def _ask_permission(self, key: str) -> None:
+        from pocketos_companion_macos import permissions
+
+        permissions.ask(key)
 
     def _background_card(self, chosen: int | None) -> None:
         kit, px = self.kit, self.kit.px
@@ -418,19 +444,16 @@ class Window:
             self._act("background.set", path=path)
 
     def _autostart(self) -> str | None:
-        if sys.platform != "win32":
-            return None
-        from pocketos_companion_windows import autostart
-
-        return autostart.state(self._dir)
+        autostart = launch.autostart()
+        return autostart.state(self._dir) if autostart else None
 
     def _turn_autostart(self, on: bool) -> None:
-        from pocketos_companion_windows import autostart
-
+        autostart = launch.autostart()
         try:
-            autostart.turn(on, self._dir)
+            if autostart:
+                autostart.turn(on, self._dir)
         except OSError as e:
-            self._failure(f"Windows refused the change: {e.strerror}")
+            self._failure(f"This could not be changed: {e.strerror}")
         self._refresh(force=True)
 
     def _draw_log(self, entries: Any) -> None:
@@ -452,8 +475,7 @@ class Window:
     # -- tray and life cycle -----------------------------------------------------------------
 
     def start_tray(self) -> None:
-        if sys.platform == "darwin":
-            return  # a status item needs the main thread, which belongs to the window
+        mac = sys.platform == "darwin"
         try:
             import pystray
 
@@ -466,7 +488,11 @@ class Window:
                 item("Quit, keep the service running", lambda: self._posted.put(self.quit)),
             )
             self._tray = pystray.Icon("pocketos", _icon(), "PocketOS Companion", menu)
-            self._tray.run_detached()
+            # The icon joins the window's own main loop on macOS, where only the main
+            # thread may draw it; by default pystray shows it from another one.
+            self._tray.run_detached((lambda icon: None) if mac else None)
+            if mac:
+                self._tray.visible = True
         except Exception:
             log.exception("no tray icon")
             self._tray = None
@@ -475,6 +501,16 @@ class Window:
         self.root.deiconify()
         self._dark_title_bar()
         self.root.lift()
+        if sys.platform == "darwin":
+            import AppKit
+
+            AppKit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+
+    def join_mac(self) -> None:
+        """What a Mac user expects of the Dock icon and the keyboard."""
+        self.root.createcommand("::tk::mac::ReopenApplication", self.reveal)
+        self.root.createcommand("::tk::mac::Quit", self._stop_and_quit)
+        self.root.bind_all("<Command-w>", lambda e: self._close())
 
     def _dark_title_bar(self) -> None:
         if sys.platform == "win32":
@@ -484,6 +520,9 @@ class Window:
             handle = ctypes.windll.user32.GetAncestor(self.root.winfo_id(), 2)
             use_dark = ctypes.c_int(1)
             ctypes.windll.dwmapi.DwmSetWindowAttribute(handle, 20, ctypes.byref(use_dark), 4)
+        elif sys.platform == "darwin":
+            with contextlib.suppress(tk.TclError):  # not in every version of Tk
+                self.root.tk.call("::tk::unsupported::MacWindowStyle", "appearance", self.root, "darkaqua")
 
     def _pair_from_tray(self) -> None:
         self.reveal()
@@ -498,7 +537,7 @@ class Window:
         self.root.after(500, self.quit)
 
     def quit(self) -> None:
-        if self._tray is not None:
+        if self._tray is not None and sys.platform != "darwin":  # there it would stop the window's loop
             self._tray.stop()
         self.root.destroy()
 
@@ -519,27 +558,33 @@ def _thumbnail(path: Path, width: int, height: int) -> tk.PhotoImage | None:
     return tk.PhotoImage(data=out.getvalue())
 
 
-def _icon() -> Any:
+def _permissions() -> dict[str, bool]:
+    if sys.platform != "darwin":
+        return {}
+    from pocketos_companion_macos import permissions
+
+    return permissions.state()
+
+
+def _icon(scale: int = 1) -> Any:
+    """64 pixels wide and high, times `scale`."""
     from PIL import Image, ImageDraw
 
-    image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    image = Image.new("RGBA", (64 * scale, 64 * scale), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((14, 4, 50, 60), 8, fill=ACCENT)
-    draw.rounded_rectangle((19, 11, 45, 47), 3, fill=SIDE)
-    draw.rounded_rectangle((27, 51, 37, 55), 2, fill=SIDE)
+    for box, radius, color in (((14, 4, 50, 60), 8, ACCENT), ((19, 11, 45, 47), 3, SIDE), ((27, 51, 37, 55), 2, SIDE)):
+        draw.rounded_rectangle(tuple(n * scale for n in box), radius * scale, fill=color)
     return image
 
 
 def main(config_dir: Path, background: bool = False) -> int:
     instance = None
-    if sys.platform == "win32":
-        import ctypes
-
-        from pocketos_companion_windows.instance import Instance
-
-        instance = Instance(config_dir, show=not background)
+    if single := launch.instance():
+        instance = single.Instance(config_dir, show=not background)
         if not instance.first:
             return 0
+    if sys.platform == "win32":
+        import ctypes
 
         with contextlib.suppress(OSError):
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -549,6 +594,8 @@ def main(config_dir: Path, background: bool = False) -> int:
 
         window.icon = ImageTk.PhotoImage(_icon())  # type: ignore[attr-defined]  # keep a reference
         window.root.iconphoto(True, window.icon)  # type: ignore[attr-defined]
+    if sys.platform == "darwin":
+        window.join_mac()
     window.start_tray()
     if instance is not None:
         instance.listen(lambda: window._posted.put(window.reveal), lambda: window._posted.put(window.quit))

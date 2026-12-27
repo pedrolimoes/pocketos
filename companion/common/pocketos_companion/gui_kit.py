@@ -6,6 +6,7 @@ import sys
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import font as tkfont
+from typing import Any
 
 BG = "#14161a"
 SIDE = "#101215"
@@ -19,6 +20,25 @@ DANGER = "#ff6b5e"
 OK = "#5fce8a"
 
 
+class TextButton(tk.Label):
+    """A button for macOS, where the native ones ignore their colors."""
+
+    def __init__(self, parent: tk.Misc, command: Callable[[], object], **look: Any) -> None:
+        for native in ("activebackground", "activeforeground"):
+            look.pop(native)
+        super().__init__(parent, takefocus=1, **look)
+        self._command = command
+        self.bind("<ButtonRelease-1>", self._released)
+        self.bind("<space>", lambda e: self.invoke())
+
+    def _released(self, event: tk.Event) -> None:
+        if 0 <= event.x < self.winfo_width() and 0 <= event.y < self.winfo_height():
+            self.invoke()
+
+    def invoke(self) -> None:
+        self._command()
+
+
 class Kit:
     """Fonts and scaling, which depend on the screen."""
 
@@ -27,12 +47,14 @@ class Kit:
         family = tkfont.nametofont("TkDefaultFont").actual("family")
         if sys.platform == "win32":
             family = "Segoe UI"
-        self.body = (family, 10)
-        self.small = (family, 9)
-        self.strong = (family, 10, "bold")
-        self.title = (family, 17, "bold")
-        self.code = (family, 32, "bold")
-        self.mono = ("Consolas" if sys.platform == "win32" else "Menlo", 9)
+        point = 4 / 3 if sys.platform == "darwin" else 1  # a point is one pixel there, not 1/72 of 96
+        self.body = (family, round(10 * point))
+        self.small = (family, round(9 * point))
+        self.strong = (family, round(10 * point), "bold")
+        self.brand = (family, round(14 * point), "bold")
+        self.title = (family, round(17 * point), "bold")
+        self.code = (family, round(32 * point), "bold")
+        self.mono = ("Consolas" if sys.platform == "win32" else "Menlo", round(9 * point))
 
     def px(self, n: float) -> int:
         return round(n * self.scale)
@@ -43,10 +65,11 @@ class Kit:
             wraplength=self.px(wrap) if wrap else 0,
         )  # fmt: skip
 
-    def button(self, parent: tk.Misc, text: str, command: Callable[[], object], *, kind: str = "plain") -> tk.Button:
+    def button(self, parent: tk.Misc, text: str, command: Callable[[], object], *, kind: str = "plain") -> tk.Button | TextButton:
         fill, ink = {"primary": (ACCENT, ON_ACCENT), "plain": (LINE, TEXT), "danger": (LINE, DANGER)}[kind]
         lit = {"primary": "#ffa04a", "plain": "#383d48", "danger": "#383d48"}[kind]
-        b = tk.Button(
+        make = TextButton if sys.platform == "darwin" else tk.Button
+        b = make(
             parent, text=text, command=command, font=self.strong if kind == "primary" else self.body, bg=fill, fg=ink,
             activebackground=lit, activeforeground=ink, relief="flat", bd=0, padx=self.px(14), pady=self.px(5),
             cursor="hand2", highlightthickness=self.px(1), highlightbackground=fill, highlightcolor=TEXT,

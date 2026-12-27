@@ -1,4 +1,4 @@
-"""PocketOS Companion.exe: the window by default, or any command, without a console."""
+"""PocketOS Companion: the window by default, or any command, without a console."""
 
 import sys
 

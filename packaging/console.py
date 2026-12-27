@@ -1,4 +1,4 @@
-"""pocketos-companion.exe: the command line."""
+"""pocketos-companion: the command line. On macOS also the service."""
 
 import sys
 

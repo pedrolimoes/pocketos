@@ -6,9 +6,12 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .paths import default_config_dir
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 WINDOW_EXE = "PocketOS Companion.exe"  # no console; also runs the service
 CONSOLE_EXE = "pocketos-companion.exe"
@@ -18,7 +21,11 @@ def command(config_dir: Path, *args: str) -> list[str]:
     """A command that opens no console window."""
     program = Path(sys.executable)
     if getattr(sys, "frozen", False):
-        window = program.with_name(WINDOW_EXE)
+        if sys.platform == "darwin":
+            # Only the window belongs in the Dock, so the service is the other program.
+            window = program.with_name(Path(WINDOW_EXE if "gui" in args else CONSOLE_EXE).stem)
+        else:
+            window = program.with_name(WINDOW_EXE)
         start = [str(window if window.exists() else program)]
     else:
         quiet = program.with_name("pythonw.exe")
@@ -39,16 +46,43 @@ def start_service(config_dir: Path) -> None:
     )
 
 
+def autostart() -> ModuleType | None:
+    """The module that starts the companion at sign-in, where there is one."""
+    if sys.platform == "win32":
+        from pocketos_companion_windows import autostart as module
+    elif sys.platform == "darwin":
+        from pocketos_companion_macos import autostart as module
+    else:
+        return None
+    return module
+
+
+def instance() -> ModuleType | None:
+    """The module that keeps it to one window, where there is one."""
+    if sys.platform == "win32":
+        from pocketos_companion_windows import instance as module
+    elif sys.platform == "darwin":
+        from pocketos_companion_macos import instance as module
+    else:
+        return None
+    return module
+
+
 def main(args: list[str]) -> int:
     """Entry point of the packaged programs."""
     from .cli import main as cli_main
 
-    if sys.platform == "win32" and "gui" not in args:
+    if "gui" not in args:
         # What the packaging tool sets for this process must not reach the apps
         # and agents that the service starts.
-        import ctypes
-
-        ctypes.windll.kernel32.SetDllDirectoryW(None)
         for name in ("TCL_LIBRARY", "TK_LIBRARY"):
             os.environ.pop(name, None)
+        if sys.platform == "win32":
+            import ctypes
+
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
+    if sys.platform == "darwin" and "run" in args:
+        from pocketos_companion_macos.shell import search_path
+
+        os.environ["PATH"] = search_path(os.environ.get("PATH", ""))
     return cli_main(args)

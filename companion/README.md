@@ -3,8 +3,8 @@
 The service that lets a paired PocketOS device control this computer and its coding
 agents. The wire format is in [`../protocol/PROTOCOL.md`](../protocol/PROTOCOL.md).
 
-On Windows the easy way is the installer: [setup guide](../docs/SETUP_WINDOWS.md). What follows is
-for running it from source, and for macOS.
+The easy way is the app: [Windows](../docs/SETUP_WINDOWS.md), [Mac](../docs/SETUP_MAC.md). What follows
+is for running it from source.
 
 ## Install
 
@@ -25,8 +25,9 @@ have, with your own sign-in (`claude auth login`, `codex login`).
     pocketos-companion stop
 
 Nothing starts when you sign in unless you turn it on, in the window's settings or with
-`pocketos-companion autostart on` (Windows only). `pocketos-companion quit` stops the service
-and closes the window. On macOS there is no tray icon, only the window.
+`pocketos-companion autostart on`. `pocketos-companion quit` stops the service and closes the
+window. In the Mac app this program is
+`/Applications/PocketOS Companion.app/Contents/MacOS/pocketos-companion`.
 
 ## Pair a device
 
@@ -109,6 +110,8 @@ against them.
 | | Windows 11 | macOS |
 |---|---|---|
 | Status | Run and tested | **Implemented, never run on a Mac** |
+| App | Installer, icon next to the clock | Disk image, menu bar icon |
+| Start at sign-in | The user's Run key | A launch agent in `~/Library/LaunchAgents` |
 | Pointer and keys | SendInput; not into elevated windows | Quartz; needs Accessibility |
 | Volume | Core Audio | AppleScript |
 | Media | Any player, with timeline and cover | Spotify and Music only, no cover |

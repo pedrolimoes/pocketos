@@ -5,7 +5,7 @@ Makes one setup file from the companion's source. It publishes and signs nothing
 1. Prepare the repository's environment once:
 
 ```powershell
-.venv/Scripts/python -m pip install -e "./companion[test]" -r packaging/windows/requirements.txt
+.venv/Scripts/python -m pip install -e "./companion[test]" -r packaging/requirements.txt
 ```
 
 2. Get [Inno Setup 7](https://jrsoftware.org/isinfo.php). Install it, or unpack it into `build/tools/innosetup`:

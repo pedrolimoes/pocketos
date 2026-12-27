@@ -25,6 +25,7 @@ the hardware; 9 (release) not started.
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally | n/a | n/a |
 | Companion on macOS | yes | n/a | **never run on a Mac** | n/a | n/a |
+| Mac app, menu bar icon, start at sign-in, disk image | written | n/a | **never built or run on a Mac** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
 
@@ -47,7 +48,7 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | CI workflow (`.github/workflows/ci.yml`) | **never run** |
 | Core unit tests | 130 checks, 0 failed |
 | UI scripts (`tests/ui/run.py`) | 5 of 5 pass |
-| Companion tests | 261 passed, 2 skipped |
+| Companion tests, Windows | 269 passed, 3 skipped |
 | Simulator against companion | 6 of 6 pass, and 1 test of the script runner |
 | Claude CLI against a scripted local model | 3 of 3 pass |
 | Memory after about 190 changes of the background | unchanged after the first round |
@@ -55,8 +56,8 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Windows app and installer checks | pass, 83 MB installed, 38 MB setup file |
 | Firmware compile, ESP-IDF 5.5.7 | pass: 2,668,720 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
 
-Skipped: the live desktop tests (they move the pointer) and one file-link test
-that needs a Windows permission.
+Skipped: the live desktop tests (they move the pointer), one file-link test that needs a
+Windows permission, and the test of the Mac app's single window, which needs a Mac.
 
 Windows app, checked on 2026-12-27 with `tests/e2e/windows_app.py --prompt` and
 `tests/e2e/windows_installer.py`: hidden start, keyring, pairing, metrics, volume, windows,
@@ -74,10 +75,17 @@ the service ran the new version, local network access was still on, and the pair
 connected again without pairing.
 Background picture, same day: the user chose a picture in the installed companion, got it on
 the simulator and reported that it works. The companion's log shows the picture being chosen.
-The transfer itself is not logged, and the simulator was back on Dusk with no saved picture
-when checked afterwards.
+The transfer itself is not logged. The user then removed the picture again.
 **Not verified:** start at a real sign-in, uninstalling the normal installation, a PC that
 never had Python, the firewall question, and Windows 10.
+
+Mac app, 2026-12-27: written on Windows, where a Mac app can be neither built nor run. Checked
+there: every package it needs exists for Apple silicon and Python 3.12 to 3.14; every Quartz and
+AppKit name it uses is in those packages; the recipe names the right two programs; and, with
+macOS replaced by stand-ins, start at sign-in, the search path, clicks, app and media answers,
+and the Settings page. **Everything else is unverified**, first of all the build itself, the menu
+bar icon inside Tk's main loop, one window through signals, the permissions and the look.
+`packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
 
@@ -89,7 +97,8 @@ never had Python, the firewall question, and Windows 10.
 - Claude Code does not report the tokens of a stopped task, so none are shown.
 - CPU temperature is not available on Windows without administrator rights.
 - The companion cannot control windows that run as administrator.
-- On macOS, media control covers Music and Spotify only; there is no tray icon.
+- On macOS, media control covers Music and Spotify only. Permissions have to be given again
+  after every new build, because the app has no Apple signature.
 - A running timer, stopwatch or snooze is lost when the device restarts.
 - The first agent check can take more than 10 s on a very busy computer.
 - Bluetooth is not used. Remote desktop streaming does not exist; "Screen" is a still picture.
@@ -100,7 +109,7 @@ never had Python, the firewall question, and Windows 10.
 
 - Showing the computer's own notifications on the device. Only agent events are sent.
 - OBS through its own interface. The sample deck only presses hotkeys.
-- Remote desktop streaming, Bluetooth, a macOS installer and signed releases.
+- Remote desktop streaming, Bluetooth and signed releases.
 - Downloading firmware or app packages over the network. Decks are copied to the SD card.
 
 ## Security concerns
@@ -127,8 +136,9 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Next steps
 
-1. Run the companion on the MacBook and pair the simulator with it.
+1. Build the Mac app on the MacBook with `packaging/macos/build.sh`, fix what fails, and pair
+   the simulator with it.
 2. Turn on LAN access and test discovery between the two computers.
 3. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.
-4. Then: signed updates over the air, flash encryption, a macOS installer, signing.
+4. Then: signed updates over the air, flash encryption, signing.

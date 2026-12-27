@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .private_file import write_private
 
+SEALED = "identity.json"  # the first file that is encrypted with the key
 log = logging.getLogger(__name__)
 _USER = "master-key"
 KEY_FILE = "master.key"
@@ -70,6 +71,9 @@ def open_vault(config_dir: Path, service: str | None) -> Vault:
         key_or_none = _from_keyring(service)
         if key_or_none is not None:
             return Vault(key_or_none, "keyring")
+        if (config_dir / SEALED).exists():
+            # A new key could not open it, and its file would be preferred from then on.
+            raise VaultError("the system's keyring did not give the key; allow it, then start the service again")
     key = os.urandom(32)
     write_private(path, key)
     log.warning("no OS keyring in use: the master key is stored in %s, readable only by you", path)

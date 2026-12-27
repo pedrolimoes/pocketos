@@ -208,7 +208,7 @@ def test_master_key_in_a_keyring(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     import keyring
     from keyring.backend import KeyringBackend
 
-    from pocketos_companion.vault import open_vault
+    from pocketos_companion.vault import VaultError, open_vault
 
     kept: dict[tuple[str, str], str] = {}
 
@@ -232,3 +232,13 @@ def test_master_key_in_a_keyring(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert vault.where == "keyring" and list(kept) == [("svc", "master-key")]
     assert open_vault(tmp_path, "svc").open(vault.seal(b"x", "l"), "l") == b"x"
     assert not list(tmp_path.iterdir())
+
+    # A Mac asks again after an update. A refusal must not leave a new key behind that opens nothing.
+    def refused(service: str, username: str) -> str:
+        raise RuntimeError("denied")
+
+    monkeypatch.setattr(keyring, "get_password", refused)
+    (tmp_path / "identity.json").write_text("{}")
+    with pytest.raises(VaultError, match="keyring"):
+        open_vault(tmp_path, "svc")
+    assert not (tmp_path / "master.key").exists()

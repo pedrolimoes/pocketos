@@ -25,6 +25,7 @@ dependencies = [
   "winrt-Windows.Media>=3; sys_platform == 'win32'",
   "winrt-Windows.Media.Control>=3; sys_platform == 'win32'",
   "winrt-Windows.Storage.Streams>=3; sys_platform == 'win32'",
+  "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
   "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
 ]
 

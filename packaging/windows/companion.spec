@@ -14,7 +14,7 @@ hidden += collect_submodules("winrt") + ["pystray._win32", "win32timezone"]
 
 # One analysis serves both programs, which only differ in their first script.
 a = Analysis(
-    [str(here / "window.py"), str(here / "console.py")],
+    [str(here.parent / "window.py"), str(here.parent / "console.py")],
     pathex=source,
     hiddenimports=hidden,
     excludes=["pytest", "_pytest", "IPython", "numpy", "setuptools", "pocketos_companion.testclient"],

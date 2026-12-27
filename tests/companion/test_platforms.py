@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
+import pocketos_companion_macos as mac
 import pytest
 from pocketos_companion_macos import key_code, parse_ioreg, parse_volume
+from pocketos_companion_macos import shell as mac_shell
 
-from pocketos_companion.config import ICONS, App
+from pocketos_companion.config import ICONS, App, _check_look
 from pocketos_companion.errors import RpcError
 from pocketos_companion.platform_api import NAMED_KEYS, Platform
 
@@ -23,6 +27,121 @@ def test_macos_helpers() -> None:
         parse_volume("output volume:missing value, output muted:missing value")
     assert key_code("c") == (8, False) and key_code("C") == (8, True) and key_code("\u00e9") is None
     assert all(key_code(k) for k in NAMED_KEYS)
+
+
+class FakeQuartz:
+    """Records events. Every constant is its own name."""
+
+    def __init__(self) -> None:
+        self.at = SimpleNamespace(x=10.0, y=20.0)
+        self.posted: list[dict[str, Any]] = []
+
+    def __getattr__(self, name: str) -> str:
+        assert name.startswith("k"), name
+        return name
+
+    def CGPreflightPostEventAccess(self) -> bool:
+        return True
+
+    def CGEventCreate(self, source: None) -> dict[str, Any]:
+        return {}
+
+    def CGEventGetLocation(self, event: dict[str, Any]) -> SimpleNamespace:
+        return self.at
+
+    def CGEventCreateMouseEvent(self, source: None, kind: str, point: Any, button: str) -> dict[str, Any]:
+        return {"kind": kind}
+
+    def CGEventCreateKeyboardEvent(self, source: None, code: int, down: bool) -> dict[str, Any]:
+        return {"code": code, "down": down}
+
+    def CGEventSetIntegerValueField(self, event: dict[str, Any], field: str, value: int) -> None:
+        event[field] = value
+
+    def CGEventSetFlags(self, event: dict[str, Any], flags: int) -> None:
+        event["flags"] = flags
+
+    def CGEventPost(self, tap: str, event: dict[str, Any]) -> None:
+        self.posted.append(event)
+
+
+def test_macos_input(monkeypatch: pytest.MonkeyPatch) -> None:
+    quartz, now = FakeQuartz(), [100.0]
+    monkeypatch.setattr(mac, "Quartz", quartz)
+    monkeypatch.setattr(mac.time, "monotonic", lambda: now[0])
+    p = mac.MacPlatform()
+
+    def click(button: str = "left") -> int:
+        quartz.posted.clear()
+        p.button(button, True)
+        p.button(button, False)
+        counts = {e["kCGMouseEventClickState"] for e in quartz.posted}
+        assert len(quartz.posted) == 2 and len(counts) == 1  # the release belongs to the press
+        return counts.pop()
+
+    assert [click(), click(), click()] == [1, 2, 3]
+    assert [click("right"), click()] == [1, 1]
+    now[0] += 1
+    assert click() == 1  # too late for a double click
+    quartz.at = SimpleNamespace(x=90.0, y=20.0)
+    assert click() == 1  # somewhere else
+
+    quartz.posted.clear()
+    p.press_key("c", ("meta",))
+    assert quartz.posted == [{"code": 8, "down": d, "flags": 1 << 20} for d in (True, False)]
+
+
+def test_macos_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """How the output of the system's tools is read. The tools themselves only exist on a Mac."""
+    p, asked = mac.MacPlatform(), []
+    answers = {"every process": "12\tFinder\tfalse\n99\tMail, Inc\ttrue"}
+
+    def script(source: str, *args: str) -> str:
+        asked.append((source, args))
+        return next((a for k, a in answers.items() if k in source), "")
+
+    monkeypatch.setattr(mac, "_script", script)
+    assert [(w.id, w.app, w.active) for w in p.windows()] == [("12", "Finder", False), ("99", "Mail, Inc", True)]
+    p.focus("99")
+    assert asked[-1][1] == ("99",)
+    with pytest.raises(RpcError):
+        p.focus("5")
+    assert not p._state().available
+    answers['"Spotify" is running'] = "true"
+    answers['tell application "Spotify"'] = "Song\nBand\nAlbum\nplaying\n12,5\n200000"
+    state = p._state()
+    assert (state.title, state.artist, state.playing, state.position, state.duration) == ("Song", "Band", True, 12.5, 200.0)
+    # Values from a device are arguments, never part of a script.
+    assert all("99" not in source for source, _ in asked)
+
+
+def test_macos_apps_are_valid(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mac.MacPlatform, "_installed", staticmethod(lambda name: True))
+    monkeypatch.setattr(mac.shutil, "which", lambda name: "/bin/" + name)
+    apps = mac.MacPlatform().detect_apps()
+    assert len({a.id for a in apps}) == len(apps) == 9
+    for app in apps:
+        _check_look("app", app)
+
+
+def test_search_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHELL", "/bin/zsh")
+    called = []
+
+    def run(command: list[str], **options: Any) -> SimpleNamespace:
+        called.append(command)
+        return SimpleNamespace(stdout="Welcome back!\n/Users/me/.nvm/bin:/usr/bin:relative\n")
+
+    monkeypatch.setattr(mac_shell.subprocess, "run", run)
+    folders = mac_shell.search_path("/usr/bin:/bin").split(":")
+    assert folders[:3] == ["/Users/me/.nvm/bin", "/usr/bin", "/bin"] and called[0][0] == "/bin/zsh"
+    assert "/opt/homebrew/bin" in folders and "relative" not in folders and len(set(folders)) == len(folders)
+
+    def broken(command: list[str], **options: Any) -> None:
+        raise mac_shell.subprocess.TimeoutExpired(command, 5)
+
+    monkeypatch.setattr(mac_shell.subprocess, "run", broken)
+    assert mac_shell.search_path("/usr/bin").startswith("/usr/bin:")
 
 
 async def test_a_platform_without_support_says_so() -> None:

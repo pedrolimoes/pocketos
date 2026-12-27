@@ -83,13 +83,18 @@ def cmd_gui(args: argparse.Namespace) -> int:
 
 
 def cmd_autostart(args: argparse.Namespace) -> int:
-    if sys.platform != "win32":
-        print("Start at sign-in is only available on Windows.", file=sys.stderr)
-        return 1
-    from pocketos_companion_windows import autostart
+    from .launch import autostart as find
 
+    autostart = find()
+    if autostart is None:
+        print("Start at sign-in is only available on Windows and macOS.", file=sys.stderr)
+        return 1
     if args.state:
-        autostart.turn(args.state == "on", args.dir)
+        try:
+            autostart.turn(args.state == "on", args.dir)
+        except OSError as e:
+            print(f"Error: {e.strerror}", file=sys.stderr)
+            return 1
     state = autostart.state(args.dir)
     print(f"Start at sign-in is {'turned off in Windows Settings, Apps, Startup' if state == 'blocked' else state}.")
     return 0
@@ -99,16 +104,15 @@ def cmd_quit(args: argparse.Namespace) -> int:
     """Used by the installer: returns when no file of the program is in use any more."""
     import psutil
 
+    from .launch import instance as find
+
     waiting = []
     with contextlib.suppress(NotRunning, AdminFailure), AdminClient(args.dir) as admin:
         with contextlib.suppress(psutil.Error):
             waiting.append(psutil.Process(admin.call("status")["pid"]))
         admin.call("stop")
-    closed = True
-    if sys.platform == "win32":
-        from pocketos_companion_windows.instance import close_window
-
-        closed = close_window(args.dir)
+    instance = find()
+    closed = instance is None or instance.close_window(args.dir)
     _, alive = psutil.wait_procs(waiting, timeout=15)
     if alive or not closed:
         print("The companion is still closing.", file=sys.stderr)
@@ -318,10 +322,10 @@ def _parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="run the service")
     run.add_argument("-v", "--verbose", action="store_true")
     run.set_defaults(local=cmd_run)
-    gui = sub.add_parser("gui", help="open the window and tray icon, and start the service")
-    gui.add_argument("--background", action="store_true", help="only show the tray icon")
+    gui = sub.add_parser("gui", help="open the window and its icon, and start the service")
+    gui.add_argument("--background", action="store_true", help="only show the icon")
     gui.set_defaults(local=cmd_gui)
-    auto = sub.add_parser("autostart", help="start when you sign in to Windows")
+    auto = sub.add_parser("autostart", help="start when you sign in")
     auto.add_argument("state", nargs="?", choices=("on", "off"))
     auto.set_defaults(local=cmd_autostart)
     sub.add_parser("quit", help="stop the service and close the window").set_defaults(local=cmd_quit)
