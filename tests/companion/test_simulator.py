@@ -16,6 +16,10 @@ from typing import Any
 import pytest
 from conftest import FakeAgent, FakePlatform, until
 
+from PIL import Image
+
+from pocketos_companion import router
+from pocketos_companion.admin import AdminServer
 from pocketos_companion.agents.base import RunHandle
 from pocketos_companion.capabilities import ALL
 from pocketos_companion.config import Macro
@@ -144,6 +148,51 @@ async def test_a_rebuild_waits_for_the_finger(service: Service, sim: Sim) -> Non
     await asyncio.sleep(0.3)
     service.set_caps(device, {"clipboard.sync": True})
     await run(sim, "wait_text 3000 Not allowed yet", "tap_text OK", "wait 400", "tap_text Clipboard", "wait_text 3000 Send text")
+
+
+async def test_background_picture(service: Service, sim: Sim, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    await run(sim, "open settings", "wait 300", "scroll_to Appearance", "tap_text Appearance", "wait 300", "scroll_to Picture", "shot look")
+    await run(sim, "tap_text Picture", "wait 300")  # opens even though there is nothing to show yet
+    await run(sim, "tap_text Get picture", "wait_text 5000 No background is chosen on the computer yet.", "shot none")
+    white = Image.new("RGB", (640, 480), (255, 255, 255))
+    white.paste((40, 90, 220), (0, 240, 640, 480))
+    white.save(tmp_path / "p.png")
+    admin = AdminServer(service)
+    await admin.cmd_background__set({"path": str(tmp_path / "p.png")})
+    await run(sim, "tap_text Get picture", "wait_text 8000 Get it again", "shot got", "expect_setting wallpaper picture")
+    with Image.open(tmp_path / "shots/got.png") as shot:  # the home screen stays hidden behind the app
+        assert max(shot.convert("RGB").getpixel((4, 316))) < 60 and max(shot.convert("RGB").getpixel((60, 4))) < 60
+    sizes = [f.stat().st_size for f in (tmp_path / "state").rglob("wall-*.bin")]
+    assert sizes == [240 * 320 * 2] * 2
+    await run(sim, "wait 2500", "home", "wait 500", "shot home")
+    with Image.open(tmp_path / "shots/home.png") as shot:
+        above, below = shot.convert("RGB").getpixel((2, 100)), shot.convert("RGB").getpixel((2, 300))
+    assert max(above) - min(above) < 12 and 90 < above[0] < 140  # white, darkened enough for white text
+    assert below[2] > below[0] + 50
+
+    # The connection drops between the two pictures: the page says so and the old picture stays.
+    loop, real = asyncio.get_running_loop(), router.cover
+
+    def drop(data: bytes, w: int, h: int) -> bytes:
+        if w > h:
+            for session in list(service.sessions.values()):
+                loop.call_soon_threadsafe(session.end, "")
+        return real(data, w, h)
+
+    monkeypatch.setattr(router, "cover", drop)
+    files = {f: f.read_bytes() for f in (tmp_path / "state").rglob("wall-*.bin")}
+    white.paste((0, 0, 0), (0, 0, 640, 480))
+    white.save(tmp_path / "p.png")
+    await admin.cmd_background__set({"path": str(tmp_path / "p.png")})
+    await run(sim, "open settings", "wait 400", "tap_text Get it again")
+    texts = await run(sim, "wait_text 9000 onnection", "shot lost")
+    assert "Getting the picture" not in texts
+    assert files == {f: f.read_bytes() for f in files}
+
+    await run(sim, "set orientation landscape", "apply", "wait 300", "home", "wait 500", "shot wide")
+    with Image.open(tmp_path / "shots/wide.png") as shot:
+        assert shot.size[0] > shot.size[1]
+        assert max(shot.convert("RGB").getpixel((2, 60))) > 90
 
 
 async def test_media_and_assistant(service: Service, sim: Sim, platform: FakePlatform) -> None:

@@ -57,6 +57,7 @@ that is connected.
     pocketos-companion dry-run on             # confirm power actions without doing them
     pocketos-companion lan on                 # accept devices on the local network
     pocketos-companion logs
+    pocketos-companion background PICTURE                # for the device; or --remove
 
 The folder is `%APPDATA%\PocketOS` on Windows and `~/Library/Application Support/PocketOS`
 on macOS. `--config-dir` or `POCKETOS_CONFIG_DIR` choose another one. `config.json` can be

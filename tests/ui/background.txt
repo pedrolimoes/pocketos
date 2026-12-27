@@ -1,0 +1,44 @@
+# Background colours and the picture page without a computer.
+drag 120 280 120 60 200
+wait 400
+set lock_on_boot 0
+open settings
+wait 300
+scroll_to Appearance
+tap_text Appearance
+wait 300
+scroll_to Colors
+shot background-choices
+tap_text Colors
+wait 300
+expect Top
+expect Bottom
+expect_setting wallpaper colors
+shot background-colors
+back
+wait 300
+scroll_to Picture
+tap_text Picture
+wait 300
+# nothing is saved, so the choice stays
+expect_setting wallpaper colors
+expect No computer yet
+expect_not Get picture
+shot background-picture
+home
+wait 400
+shot background-home
+set wall_top 12741148
+set wall_bottom 723218
+wait 400
+shot background-home2
+# restart
+wait 3000
+expect_setting wallpaper colors
+expect_setting wall_top 12741148
+# a picture that is gone falls back to a built-in one
+set wallpaper picture
+wait 300
+home
+wait 300
+shot background-missing

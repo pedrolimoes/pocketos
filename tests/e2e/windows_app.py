@@ -90,6 +90,9 @@ async def use(port: int, cli: Any, probe: Path, prompt: bool) -> None:
     check("read the volume", 0 <= volume["level"] <= 100)
     check("window list", isinstance((await client.call("pc.windows"))["windows"], list))
     check("media state", "available" in await client.call("media.get"))
+    cli("background", str(Path(__file__).resolve().parents[2] / "docs/screenshots/companion-window.png"))
+    info = await client.call("pc.background", w=240, h=320)
+    check("device background", len(await client.transfer(info)) == 240 * 320 * 2)
     agents = (await client.call("agent.list", timeout=60))["agents"]
     check("agents", len(agents) == 2, ", ".join(f"{a['name']} {a['version'] or a['reason']}" for a in agents))
 

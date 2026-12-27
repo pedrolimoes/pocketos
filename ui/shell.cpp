@@ -8,6 +8,7 @@
 #include "pos/app.h"
 #include "pos/link.h"
 #include "pos/os.h"
+#include "wallpaper.h"
 
 namespace pos {
 
@@ -65,22 +66,6 @@ void slide(lv_obj_t *o, int from, int to, int ms, bool vertical, Fn done = nullp
         lv_anim_set_deleted_cb(&a, [](lv_anim_t *x) { delete (Fn *)lv_anim_get_user_data(x); });
     }
     lv_anim_start(&a);
-}
-
-const lv_image_dsc_t *wallpaper() {
-    std::string w = settings::get("wallpaper", "dusk");
-    return w == "tide" ? &wall_tide : w == "ember" ? &wall_ember : w == "none" ? nullptr : &wall_dusk;
-}
-
-void paint_wallpaper(lv_obj_t *o) {
-    lv_obj_set_style_bg_color(o, lv_color_hex(0x0B0D12), 0);
-    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    if (const lv_image_dsc_t *w = wallpaper()) {
-        lv_obj_t *i = lv_image_create(o);
-        lv_image_set_src(i, w);
-        lv_obj_add_flag(i, LV_OBJ_FLAG_IGNORE_LAYOUT);
-        lv_obj_align(i, LV_ALIGN_BOTTOM_MID, 0, 0);
-    }
 }
 
 // ---- status bar ----
@@ -196,11 +181,8 @@ void build_home() {
     g_home = box(g_stage);
     lv_obj_move_to_index(g_home, 0);
     lv_obj_set_size(g_home, lv_pct(100), lv_pct(100));
-    paint_wallpaper(g_home);
-    lv_obj_t *dim = box(g_home);
-    lv_obj_set_size(dim, lv_pct(100), lv_pct(100));
-    lv_obj_set_style_bg_color(dim, lv_color_black(), 0);
-    lv_obj_set_style_bg_opa(dim, LV_OPA_40, 0);
+    if (!g_current.empty()) lv_obj_add_flag(g_home, LV_OBJ_FLAG_HIDDEN);  // an app is in front
+    wallpaper::paint(g_home, LV_OPA_40);
 
     bool wide = hres() > vres();
     int cols = wide ? 4 : 3, rows = wide ? 2 : 3;
@@ -535,7 +517,7 @@ void build_lock() {
     lv_obj_set_size(g_lock, hres(), vres());
     lv_obj_set_style_text_color(g_lock, lv_color_white(), 0);
     lv_obj_set_style_text_font(g_lock, font(Font::Body), 0);
-    paint_wallpaper(g_lock);
+    wallpaper::paint(g_lock, LV_OPA_0);
     bool wide = hres() > vres();
     g_lock_clock = label(g_lock, "", Font::Clock);
     lv_obj_align(g_lock_clock, LV_ALIGN_TOP_MID, 0, wide ? 24 : 44);
@@ -838,7 +820,7 @@ void start(bool boot) {
     subs.push_back(subscribe(Topic::Notifications, on_notification));
     subs.push_back(subscribe(Topic::Apps, [](const Event &) { build_home(); }));
     subs.push_back(subscribe(Topic::Link, [](const Event &) { update_bar(); }));
-    subs.push_back(subscribe(Topic::Settings, [](const Event &e) { if (e.name == "wallpaper") ui_post(build_home); }));
+    subs.push_back(subscribe(Topic::Settings, [](const Event &e) { if (e.name.rfind("wall", 0) == 0 && e.name != "wall_saved") ui_post(build_home); }));
     subs.push_back(subscribe(Topic::LinkEvent, [](const Event &e) {
         if (e.name == "notify") notifications::push("pc", e.data["title"].str("Computer"), e.data["body"].str(), e.data["level"].str("info"));
     }));

@@ -8,6 +8,7 @@ First version, developed in the simulator.
 - Link protocol 1: pinned TLS, numeric comparison pairing, permissions per device
 - Companion for Windows and macOS with command line, window and tray icon
 - Windows installer for the companion, with an option to start at sign-in
+- Background of the home and lock screen: three built in, plain, two colors, or a picture from the computer
 - Agent Hub for Claude Code and Codex (experimental interface)
 - PC Connect, System Monitor, Media Center, Assistant, Files
 - Six games, calculator, clock, calendar, notes, flashlight, decks

@@ -233,6 +233,18 @@ def cmd_caps(admin: AdminClient, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_background(admin: AdminClient, args: argparse.Namespace) -> int:
+    if args.remove:
+        admin.call("background.remove")
+        print("Removed. A device keeps its copy until you remove it there.")
+    elif args.picture:
+        admin.call("background.set", path=str(Path(args.picture).expanduser().absolute()))
+        print("Chosen. On the device, open Settings, Appearance, Picture to get it.")
+    else:
+        print("A picture is chosen." if admin.call("status")["background"] else "No picture is chosen.")
+    return 0
+
+
 def cmd_folders(admin: AdminClient, args: argparse.Namespace) -> int:
     kind = args.kind
     if args.action == "add":
@@ -371,6 +383,11 @@ def _parser() -> argparse.ArgumentParser:
         switch = sub.add_parser(name, help=help_text)
         switch.add_argument("state", choices=("on", "off"))
         switch.set_defaults(admin=func)
+    background = sub.add_parser("background", help="the picture for a device's home and lock screen")
+    what = background.add_mutually_exclusive_group()
+    what.add_argument("picture", nargs="?", help="a JPEG, PNG, WebP, BMP or GIF file")
+    what.add_argument("--remove", action="store_true")
+    background.set_defaults(admin=cmd_background)
     logs = sub.add_parser("logs", help="show the audit log")
     logs.add_argument("-n", "--count", type=int, default=50)
     logs.set_defaults(admin=cmd_logs)

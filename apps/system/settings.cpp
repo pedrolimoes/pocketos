@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include "../simple.h"
+#include "wallpaper.h"
 
 namespace pos {
 using namespace ui;
@@ -8,6 +9,8 @@ using namespace ui;
 ScreenPtr wifi_screen();
 ScreenPtr info_screen();
 ScreenPtr diagnostics_screen();
+ScreenPtr wall_colors_screen();   // background.cpp
+ScreenPtr wall_picture_screen();
 
 static const char *signal_text(int rssi) { return rssi > -55 ? "Excellent" : rssi > -67 ? "Good" : rssi > -78 ? "Fair" : "Weak"; }
 
@@ -98,12 +101,14 @@ static ScreenPtr look_screen() {
             if (i == acc) { lv_obj_t *c = icon(o, ICON_CHECK, 20); color(c, lv_color_hex(0x1B0F02)); lv_obj_center(c); }
             on_click(o, [i] { settings::set_int("accent", i); nav::rebuild(); });
         }
+        s->subs.push_back(subscribe(Topic::Settings, [s](const Event &e) { if (e.name.rfind("wall", 0) == 0) s->refresh(); }));
         section(p.body, "Wallpaper");
-        lv_obj_t *w = line(p.body, 8);
-        struct W { const char *id, *name; const lv_image_dsc_t *img; };
-        static const W walls[] = {{"dusk", "Dusk", &wall_dusk}, {"tide", "Tide", &wall_tide}, {"ember", "Ember", &wall_ember}, {"none", "Plain", nullptr}};
-        std::string cur = settings::get("wallpaper", "dusk");
-        for (auto &x : walls) {
+        static const char *walls[][2] = {{"dusk", "Dusk"}, {"tide", "Tide"}, {"ember", "Ember"}, {"none", "Plain"}, {"colors", "Colors"}, {"picture", "Picture"}};
+        std::string cur = wallpaper::current();
+        lv_obj_t *w = nullptr;
+        for (int n = 0; n < 6; n++) {
+            if (n % 3 == 0) w = line(p.body, 8);
+            std::string id = walls[n][0];
             lv_obj_t *c = column(w, 4);
             lv_obj_set_width(c, 10);
             grow(c);
@@ -111,21 +116,19 @@ static ScreenPtr look_screen() {
             lv_obj_t *f = box(c);
             lv_obj_set_size(f, lv_pct(100), 64);
             lv_obj_set_style_radius(f, 8, 0);
-            lv_obj_set_style_bg_color(f, lv_color_hex(0x0B0D12), 0);
-            lv_obj_set_style_bg_opa(f, LV_OPA_COVER, 0);
-            if (x.img) {  // crop of the real picture; no scaling needed
-                lv_obj_t *i = lv_image_create(f);
-                lv_image_set_src(i, x.img);
-                lv_obj_align(i, LV_ALIGN_CENTER, x.img == &wall_ember ? -100 : 0, x.img == &wall_ember ? -20 : -44);
-            }
+            wallpaper::paint_preview(f, id);
             lv_obj_t *ring = box(f);
             lv_obj_set_size(ring, lv_pct(100), lv_pct(100));
             lv_obj_set_style_radius(ring, 8, 0);
             lv_obj_set_style_border_width(ring, 2, 0);
-            lv_obj_set_style_border_color(ring, cur == x.id ? pal().accent : pal().line, 0);
-            label(c, x.name, Font::Small);
-            std::string id = x.id;
-            on_click(f, [id, s] { settings::set("wallpaper", id); s->refresh(); });
+            lv_obj_set_style_border_color(ring, cur == id ? pal().accent : pal().line, 0);
+            label(c, walls[n][1], Font::Small);
+            on_click(c, [id, s] {
+                if (id != "picture" || wallpaper::has_picture()) settings::set("wallpaper", id);
+                if (id == "colors") nav::push(wall_colors_screen());
+                else if (id == "picture") nav::push(wall_picture_screen());
+                else s->refresh();
+            });
         }
     });
 }

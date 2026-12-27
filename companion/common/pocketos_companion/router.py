@@ -12,7 +12,7 @@ from .agents.base import clip_history
 from .config import MEDIA_COMMANDS, MODIFIERS
 from .control import POWER_ACTIONS
 from .errors import RpcError
-from .images import fit, fit_encoded
+from .images import BACKGROUND, cover, fit, fit_encoded
 from .media_watch import payload
 from .outbox import Cursor
 from .params import Params
@@ -135,7 +135,21 @@ async def pc_screenshot(s: Session, p: Params) -> Reply:
     return _picture(s, "screen.capture", w, h, data)
 
 
-def _picture(s: Session, cap: str, w: int, h: int, data: bytes) -> Reply:
+@method("pc.background", None)
+async def pc_background(s: Session, p: Params) -> Reply:
+    """The picture the user chose for their devices. No permission of its own: choosing it is the consent."""
+    width, height = p.integer("w", 16, 320), p.integer("h", 16, 320)
+    path = s.service.config_dir / BACKGROUND
+    try:
+        data = await asyncio.to_thread(lambda: cover(path.read_bytes(), width, height))
+    except FileNotFoundError as e:
+        raise RpcError("not_found", "No background is chosen on the computer yet.") from e
+    except (OSError, ValueError, SyntaxError) as e:
+        raise RpcError("unavailable", "The background cannot be read. Choose it again on the computer.") from e
+    return _picture(s, None, width, height, data)
+
+
+def _picture(s: Session, cap: str | None, w: int, h: int, data: bytes) -> Reply:
     xfer = s.outbox.reserve_transfer()
     result = {"xfer": xfer, "w": w, "h": h, "size": len(data), "fmt": "rgb565le"}
     return Reply(result, lambda: s.outbox.transfer(cap, xfer, data))

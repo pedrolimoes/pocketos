@@ -21,6 +21,7 @@ from .agents.runs import Run
 from .capabilities import ALL, DESCRIPTIONS, ordered
 from .config import App, ConfigError, new_id
 from .errors import RpcError
+from .images import BACKGROUND, import_background
 from .network import lan
 from .private_file import write_private
 from .service import Service
@@ -129,6 +130,7 @@ class AdminServer:
             "address": lan()[2],
             "lan": config.lan_enabled,
             "dry_run_power": config.dry_run_power,
+            "background": self._background(),
             "key_storage": s.key_storage,
             "config_dir": str(s.config_dir),
             "pid": os.getpid(),
@@ -318,6 +320,27 @@ class AdminServer:
     async def cmd_name(self, p: dict[str, Any]) -> None:
         self._service.config.current.name = _text(p, "name")
         self._service.config.save()
+
+    def _background(self) -> int | None:
+        """Changes with the picture, so that a window can tell when to draw it again."""
+        try:
+            return (self._service.config_dir / BACKGROUND).stat().st_mtime_ns
+        except OSError:
+            return None
+
+    async def cmd_background__set(self, p: dict[str, Any]) -> None:
+        """Keeps a copy. The original may move, and its name and place stay on this computer."""
+        source = Path(_text(p, "path"))
+        try:
+            data = await asyncio.to_thread(import_background, source)
+        except ValueError as e:
+            raise AdminError(str(e)) from e
+        await asyncio.to_thread(write_private, self._service.config_dir / BACKGROUND, data)
+        self._service.audit.write("background.set")
+
+    async def cmd_background__remove(self, p: dict[str, Any]) -> None:
+        (self._service.config_dir / BACKGROUND).unlink(missing_ok=True)
+        self._service.audit.write("background.remove")
 
     async def cmd_logs(self, p: dict[str, Any]) -> list[dict[str, Any]]:
         count = p.get("count", 50)

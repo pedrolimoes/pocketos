@@ -38,7 +38,7 @@ class Cursor:
 
 @dataclass
 class _Transfer:
-    cap: str
+    cap: str | None
     xfer: int
     data: bytes
     offset: int = 0
@@ -101,7 +101,7 @@ class Outbox:
         self._xfer += 1
         return self._xfer
 
-    def transfer(self, cap: str, xfer: int, data: bytes) -> None:
+    def transfer(self, cap: str | None, xfer: int, data: bytes) -> None:
         self._transfers.append(_Transfer(cap, xfer, data))
         self.wake()
 
@@ -143,7 +143,7 @@ class Outbox:
     def _next_chunk(self) -> bytes | None:
         while self._transfers:
             t = self._transfers[0]
-            if not self._allowed(t.cap):
+            if t.cap is not None and not self._allowed(t.cap):
                 self._transfers.popleft()
                 continue
             frame = encode_chunk(t.xfer, t.offset, t.data[t.offset : t.offset + CHUNK])

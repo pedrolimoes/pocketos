@@ -24,6 +24,7 @@ SIM = Path(os.environ.get("POCKETOS_SIM", ROOT / "build/sim" / ("pocketos-sim.ex
 def run(script: Path, shots: Path | None) -> tuple[str, bool, str]:
     started, output = time.time(), ""
     with tempfile.TemporaryDirectory(prefix="pocketos-ui-") as tmp:
+        Path(tmp, "shots").mkdir()
         parts = re.split(r"^# restart[ \t]*$", script.read_text(encoding="utf-8"), flags=re.MULTILINE)
         for n, part in enumerate(parts, 1):
             piece = Path(tmp, f"part{n}.txt")

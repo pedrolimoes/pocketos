@@ -159,6 +159,7 @@ Times are Unix seconds. A value the platform cannot supply is `null`, never a gu
 | `pc.clipboard_get` | | `{text}` max 4096 bytes |
 | `pc.clipboard_set` | `{text}` | `{}` |
 | `pc.screenshot` | `{w,h}` max 320x320 | `{xfer,w,h,size,fmt:"rgb565le"}` then binary frames |
+| `pc.background` | `{w,h}` max 320x320 | the picture the user chose for devices, cropped to exactly `w` x `h`: `{xfer,w,h,size,fmt}` then binary frames; `not_found` when none is chosen. Needs no capability |
 | `pc.macros` | | `{macros:[{id,name,icon,color}]}` |
 | `pc.macro_run` | `{id}` | `{}` |
 

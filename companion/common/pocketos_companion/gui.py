@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import logging
 import queue
@@ -18,6 +19,7 @@ from typing import Any
 from . import launch
 from .admin_client import AdminClient, AdminFailure, NotRunning
 from .gui_kit import ACCENT, BG, CARD, DANGER, MUTED, OK, SIDE, TEXT, Kit, Scroller, Switch
+from .images import BACKGROUND
 
 log = logging.getLogger(__name__)
 PAGES = ("Devices", "Projects", "Apps", "Agents", "Settings", "Log")
@@ -183,7 +185,7 @@ class Window:
             self.backend.call("agents", lambda a: self._show(page, draw, (a, *live)))
         elif page == "Settings":
             s = self._status or {}
-            keys = ("name", "port", "address", "lan", "dry_run_power", "key_storage", "config_dir")
+            keys = ("name", "port", "address", "lan", "dry_run_power", "key_storage", "config_dir", "background")
             self._show(page, draw, {k: s.get(k) for k in keys} | {"autostart": self._autostart()})
         else:
             self.backend.call("logs", lambda e: self._show(page, draw, e), count=200)
@@ -369,6 +371,7 @@ class Window:
         name = kit.entry(row, s["name"] or "")
         name.pack(side="left", fill="x", expand=True, ipady=px(5))
         kit.button(row, "Save", lambda: self._act("name", name=name.get())).pack(side="left", padx=(px(8), 0))
+        self._background_card(s["background"])
         for title, text, key, command in (
             ("Local network access", "Devices on your Wi-Fi can connect. When off, only programs on this computer can.", "lan", "lan"),
             ("Simulate power actions", "Sleep, restart and shut down requests are confirmed but not carried out.", "dry_run_power", "dry_run"),
@@ -391,6 +394,28 @@ class Window:
         for label, value in (("Address", where), ("Secrets are protected by", key), ("Configuration", s["config_dir"])):
             kit.label(card, label, font=kit.small, fg=MUTED).pack(anchor="w")
             kit.label(card, value or "", wrap=580).pack(anchor="w", pady=(0, px(8)))
+
+    def _background_card(self, chosen: int | None) -> None:
+        kit, px = self.kit, self.kit.px
+        card = kit.card(self._body.inner)
+        if chosen is not None and (image := _thumbnail(self._dir / BACKGROUND, px(96), px(64))):
+            picture = tk.Label(card, image=image, bg=CARD, bd=0)
+            picture.image = image  # type: ignore[attr-defined]  # Tk does not keep it
+            picture.pack(side="right", padx=(px(12), 0))
+        kit.label(card, "Device background", font=kit.strong).pack(anchor="w")
+        text = "A picture for your device's home and lock screen. On the device, open Settings, Appearance, Picture to get it."
+        kit.label(card, text, fg=MUTED, wrap=460).pack(anchor="w")
+        row = tk.Frame(card, bg=CARD)
+        row.pack(anchor="w", pady=(px(8), 0))
+        kit.button(row, "Choose picture", self._choose_background).pack(side="left")
+        if chosen is not None:
+            kit.button(row, "Remove", lambda: self._act("background.remove")).pack(side="left", padx=(px(8), 0))
+
+    def _choose_background(self) -> None:
+        kinds = [("Pictures", "*.jpg *.jpeg *.png *.webp *.bmp *.gif")]
+        path = filedialog.askopenfilename(parent=self.root, title="Choose a picture", filetypes=kinds)
+        if path:
+            self._act("background.set", path=path)
 
     def _autostart(self) -> str | None:
         if sys.platform != "win32":
@@ -480,6 +505,18 @@ class Window:
 
 def _when(stamp: float | None) -> str:
     return f"{datetime.fromtimestamp(stamp):%d %b, %H:%M}" if stamp else "never"
+
+
+def _thumbnail(path: Path, width: int, height: int) -> tk.PhotoImage | None:
+    from PIL import Image, ImageOps
+
+    out = io.BytesIO()
+    try:
+        with Image.open(path) as image:
+            ImageOps.fit(image, (width, height)).save(out, "PNG")
+    except (OSError, ValueError, SyntaxError):
+        return None
+    return tk.PhotoImage(data=out.getvalue())
 
 
 def _icon() -> Any:

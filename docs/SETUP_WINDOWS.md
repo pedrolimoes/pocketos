@@ -44,7 +44,16 @@ agents ask.
 - **Projects:** agents only work in folders you add under **Projects**.
 - **Power:** to try the power buttons safely, turn on **Simulate power actions** in **Settings** first.
 
-## 5. Coding agents (optional)
+## 5. Your own background (optional)
+
+1. In the companion, open **Settings** and choose **Choose picture** under "Device background".
+2. On the device, open **Settings**, **Appearance**, **Picture**, and choose **Get picture**.
+
+The device keeps its copy, so it also works away from the computer. It gets only this
+picture, cropped for its screen, without the file's name, place or camera data. For a
+background without a picture, choose **Colors** on the same page of the device.
+
+## 6. Coding agents (optional)
 
 The companion uses the Claude Code and Codex you have installed, with your own sign-in.
 Sign in once in a terminal, then look under **Agents**:

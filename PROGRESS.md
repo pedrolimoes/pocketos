@@ -11,6 +11,7 @@ the hardware; 9 (release) not started.
 |---|---|---|---|---|---|
 | Core services, home, lock, settings, keyboard | yes | tested | n/a | yes | no |
 | Link: pinned TLS, pairing, reconnect | yes | tested | tested | yes | no |
+| Background: built in, colors, picture from the computer | yes | tested | tested with the packaged Windows app from a test client | yes | no |
 | Agent Hub with Codex | yes | tested | **tested with real Codex** | yes | no |
 | Agent Hub with Claude Code | yes | tested | **tested with real Claude Code** | yes | no |
 | Assistant | yes | tested | tested, one real answer through Codex | yes | no |
@@ -45,13 +46,14 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Simulator build, macOS | **never tried** |
 | CI workflow (`.github/workflows/ci.yml`) | **never run** |
 | Core unit tests | 130 checks, 0 failed |
-| UI scripts (`tests/ui/run.py`) | 4 of 4 pass |
-| Companion tests | 260 passed, 2 skipped |
-| Simulator against companion | 5 of 5 pass, and 1 test of the script runner |
+| UI scripts (`tests/ui/run.py`) | 5 of 5 pass |
+| Companion tests | 261 passed, 2 skipped |
+| Simulator against companion | 6 of 6 pass, and 1 test of the script runner |
 | Claude CLI against a scripted local model | 3 of 3 pass |
+| Memory after about 190 changes of the background | unchanged after the first round |
 | Leak check, 45 rounds of opening 18 apps | 71 bytes per opened app after warm-up |
 | Windows app and installer checks | pass, 83 MB installed, 38 MB setup file |
-| Firmware compile, ESP-IDF 5.5.7 | pass: 2,653,552 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
+| Firmware compile, ESP-IDF 5.5.7 | pass: 2,668,720 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
 
 Skipped: the live desktop tests (they move the pointer) and one file-link test
 that needs a Windows permission.
@@ -64,6 +66,8 @@ Its files, Start menu entry, running service and log were then checked: local ne
 access was turned on and pairing opened. No device was paired in that run.
 
 Not tried in the packaged app: mouse and keyboard, clipboard, screen preview and power.
+`windows_installer.py` was not repeated for
+the build with the background picture, because the app is now really installed on this PC.
 **Not verified:** start at a real sign-in, uninstalling the normal installation, a PC that
 never had Python, the firewall question, and Windows 10.
 

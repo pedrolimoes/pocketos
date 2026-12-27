@@ -14,6 +14,7 @@ import pytest
 from conftest import Connect, FakePlatform, until
 from PIL import Image
 
+from pocketos_companion.admin import AdminError, AdminServer
 from pocketos_companion.capabilities import ALL
 from pocketos_companion.config import App, ConfigError, ConfigStore, Folder, Macro, parse
 from pocketos_companion.control import Power
@@ -142,6 +143,37 @@ async def test_screenshot(client: Client) -> None:
     assert (info["w"], info["h"], info["size"], info["fmt"]) == (320, 180, 320 * 180 * 2, "rgb565le")
     pixels = await client.transfer(info)
     assert pixels == struct.pack("<H", 0xF800) * (320 * 180)
+
+
+async def test_background(service: Service, connect: Connect, tmp_path: Path) -> None:
+    device = await connect(set())  # no permission is needed: the user chose the picture for it
+    assert await refused(device, "pc.background", w=240, h=320) == "not_found"
+    admin = AdminServer(service)
+    photo = Image.new("RGB", (400, 200), (255, 0, 0))  # stored lying on its side, as phones do
+    photo.paste((0, 0, 255), (200, 0, 400, 200))
+    exif = Image.Exif()
+    exif[0x0112] = 6  # turn right
+    exif[0x010F] = "Secret camera"
+    photo.save(tmp_path / "private name.jpg", quality=95, exif=exif)
+    await admin.cmd_background__set({"path": str(tmp_path / "private name.jpg")})
+    kept = (service.config_dir / "background.jpg").read_bytes()
+    assert b"Secret" not in kept and b"Exif" not in kept
+    assert "private name" not in str(service.audit.tail(20))
+
+    info = await device.call("pc.background", w=240, h=320)
+    assert (info["w"], info["h"], info["size"], info["fmt"]) == (240, 320, 240 * 320 * 2, "rgb565le")
+    pixels = struct.unpack("<76800H", await device.transfer(info))
+    top, bottom = pixels[240 * 10 + 120], pixels[240 * 310 + 120]
+    assert top >> 11 > 28 and top & 31 < 3 and bottom >> 11 < 3 and bottom & 31 > 28
+    assert await refused(device, "pc.background", w=240, h=321) == "bad_request"
+
+    (tmp_path / "notes.txt").write_text("not a picture")
+    for bad in ("notes.txt", "missing.png"):
+        with pytest.raises(AdminError, match="cannot be used"):
+            await admin.cmd_background__set({"path": str(tmp_path / bad)})
+    assert (service.config_dir / "background.jpg").read_bytes() == kept  # a mistake keeps the old one
+    await admin.cmd_background__remove({})
+    assert await refused(device, "pc.background", w=240, h=320) == "not_found"
 
 
 def test_rgb565() -> None:
