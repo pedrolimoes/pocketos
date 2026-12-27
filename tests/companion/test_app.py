@@ -104,6 +104,9 @@ from pocketos_companion_macos.instance import Instance
 i = Instance(Path(sys.argv[1]))
 i.listen(lambda: print("show", flush=True), lambda: (print("quit", flush=True), sys.exit()))
 print(i.first, flush=True)
+class Slow:  # deleted late in Python's shutdown, while the request to quit is repeated
+    def __del__(self, sleep=time.sleep): sleep(0.7)
+_slow = Slow()
 while True: time.sleep(0.05)
 """
     assert close_window(tmp_path)  # there is none

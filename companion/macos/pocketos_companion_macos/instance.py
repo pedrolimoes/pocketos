@@ -51,14 +51,14 @@ class Instance:
 
     def __init__(self, config_dir: Path, *, show: bool = True) -> None:
         self._show: Callable[[], None] = lambda: None
-        self._quit: Callable[[], None] = lambda: None
         config_dir.mkdir(parents=True, exist_ok=True)
         self._file = open(config_dir / FILE, "a")
         self.first = self._lock()
         if self.first:
             # Before the id is known to others: these signals would end the process.
+            # `close_window` repeats its request, so one that comes before `listen` is not lost.
             signal.signal(signal.SIGUSR1, lambda *_: self._show())
-            signal.signal(signal.SIGTERM, lambda *_: self._quit())
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
             self._file.truncate(0)
             self._file.write(str(os.getpid()))
             self._file.flush()
@@ -78,7 +78,15 @@ class Instance:
 
     def listen(self, on_show: Callable[[], None], on_quit: Callable[[], None]) -> None:
         """Both are called in the main thread, between any two steps of it, so they must not wait for a lock."""
-        self._show, self._quit = on_show, on_quit
+
+        def quit_once(*_: object) -> None:
+            # Python gives handled signals their default action back while it shuts down, so
+            # a repeated request would then kill the process. Ignored ones stay ignored.
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            on_quit()
+
+        self._show = on_show
+        signal.signal(signal.SIGTERM, quit_once)
 
 
 def close_window(config_dir: Path, timeout: float = 10) -> bool:

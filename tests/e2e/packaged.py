@@ -147,7 +147,9 @@ def run_app(
             check("only the icon shows", len(running()) >= 2 and not seen, ", ".join(seen))
             asyncio.run(use(system, port, cli, probe, prompt))
             cli("quit")
-            check("quit ends every process", wait(lambda: not running(), 5) and app.poll() == 0)
+            ended = wait(lambda: not running(), 5)
+            left = ", ".join(p.info["exe"] for p in running())
+            check("quit ends every process", ended and app.poll() == 0, "" if ended and app.poll() == 0 else f"exit code {app.poll()}, left: {left}")
         finally:
             cli("quit")
             if app.poll() is None:
