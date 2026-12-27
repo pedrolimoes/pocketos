@@ -22,7 +22,7 @@ the hardware; 9 (release) not started.
 | Games, clock, calendar, notes, calculator, flashlight | yes | tested | n/a | yes | no |
 | Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
-| Windows app and installer | yes | n/a | tested on this PC, in a test folder | n/a | n/a |
+| Windows app and installer | yes | n/a | tested on one PC, also installed normally | n/a | n/a |
 | Companion on macOS | yes | n/a | **never run on a Mac** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
@@ -59,9 +59,13 @@ that needs a Windows permission.
 Windows app, checked on 2026-12-27 with `tests/e2e/windows_app.py --prompt` and
 `tests/e2e/windows_installer.py`: hidden start, keyring, pairing, metrics, volume, windows,
 media state, one real Haiku prompt, quit; install, upgrade and uninstall while it runs.
-Not tried in the packaged app: mouse and keyboard, clipboard, screen preview, power and
-clicking in its window. **Not verified:** a normal installation by double-click, a real sign-in, a PC that never
-had Python, the firewall question, and Windows 10.
+Normal installation, 2026-12-27: installed by the user on Windows 11 and reported working.
+Its files, Start menu entry, running service and log were then checked: local network
+access was turned on and pairing opened. No device was paired in that run.
+
+Not tried in the packaged app: mouse and keyboard, clipboard, screen preview and power.
+**Not verified:** start at a real sign-in, uninstalling the normal installation, a PC that
+never had Python, the firewall question, and Windows 10.
 
 ## Known bugs and limits
 
