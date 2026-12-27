@@ -63,7 +63,8 @@ Windows app, checked on 2026-12-27 with `tests/e2e/windows_app.py --prompt` and
 media state, one real Haiku prompt, quit; install, upgrade and uninstall while it runs.
 Normal installation, 2026-12-27: installed by the user on Windows 11 and reported working.
 Its files, Start menu entry, running service and log were then checked: local network
-access was turned on and pairing opened. No device was paired in that run.
+access was turned on and pairing opened. Later that day the user
+paired the simulator with it; `pocketos-companion devices` showed it connected.
 
 Not tried in the packaged app: mouse and keyboard, clipboard, screen preview and power.
 `windows_installer.py` was not repeated for
