@@ -6,7 +6,6 @@ import contextlib
 import json
 import logging
 import queue
-import subprocess
 import sys
 import threading
 import tkinter as tk
@@ -16,6 +15,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import Any
 
+from . import launch
 from .admin_client import AdminClient, AdminFailure, NotRunning
 from .gui_kit import ACCENT, BG, CARD, DANGER, MUTED, OK, SIDE, TEXT, Kit, Scroller, Switch
 
@@ -172,7 +172,7 @@ class Window:
         page = self.page
         draw = getattr(self, f"_draw_{page.lower()}")
         if page == "Devices":
-            self.backend.call("devices", lambda d: self._show(page, draw, (d, self._pairing())))
+            self.backend.call("devices", lambda d: self._show(page, draw, (d, self._pairing(), bool((self._status or {}).get("lan")))))
         elif page == "Projects":
             self.backend.call("projects", lambda a: self.backend.call("roots", lambda b: self._show(page, draw, (a, b))))
         elif page == "Apps":
@@ -184,7 +184,7 @@ class Window:
         elif page == "Settings":
             s = self._status or {}
             keys = ("name", "port", "address", "lan", "dry_run_power", "key_storage", "config_dir")
-            self._show(page, draw, {k: s.get(k) for k in keys})
+            self._show(page, draw, {k: s.get(k) for k in keys} | {"autostart": self._autostart()})
         else:
             self.backend.call("logs", lambda e: self._show(page, draw, e), count=200)
 
@@ -211,15 +211,7 @@ class Window:
         self.kit.button(self._body.inner, "Start service", self._start_service, kind="primary").pack(anchor="w")
 
     def _start_service(self) -> None:
-        program = Path(sys.executable)
-        quiet = program.with_name("pythonw.exe")
-        command = [str(quiet if quiet.exists() else program), "-m", "pocketos_companion", "--config-dir", str(self._dir), "run"]
-        flags: dict[str, Any] = (
-            {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
-            if sys.platform == "win32"
-            else {"start_new_session": True}
-        )
-        subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+        launch.start_service(self._dir)
 
     def _pairing(self) -> dict[str, Any]:
         """Pairing state without the countdown, which is updated in place."""
@@ -229,7 +221,7 @@ class Window:
         return {"open": p.get("open"), "pending": p.get("pending")}
 
     def _draw_devices(self, data: Any) -> None:
-        devices, pairing = data
+        devices, pairing, lan = data
         kit, px = self.kit, self.kit.px
         pending = pairing["pending"]
         if pending or pairing["open"]:
@@ -256,6 +248,11 @@ class Window:
                 self._countdown.pack(side="left", padx=px(12))
         else:
             self._action("Pair a device", lambda: self._act("pair.open"), primary=True)
+        if not lan:
+            card = kit.card(self._body.inner)
+            kit.button(card, "Turn on", lambda: self._act("lan", on=True)).pack(side="right")
+            kit.label(card, "Local network access is off", font=kit.strong).pack(anchor="w")
+            kit.label(card, "A PocketOS device on your Wi-Fi cannot reach this computer until you turn it on.", fg=MUTED, wrap=440).pack(anchor="w")
         if not devices and not pairing["open"]:
             self._hint("No device is paired yet.")
         for d in devices:
@@ -380,12 +377,36 @@ class Window:
             Switch(kit, card, bool(s[key]), lambda on, command=command: self._act(command, on=on)).pack(side="right")
             kit.label(card, title, font=kit.strong).pack(anchor="w")
             kit.label(card, text, fg=MUTED, wrap=480).pack(anchor="w")
+        if s["autostart"]:
+            card = kit.card(self._body.inner)
+            Switch(kit, card, s["autostart"] != "off", self._turn_autostart).pack(side="right")
+            kit.label(card, "Start when I sign in", font=kit.strong).pack(anchor="w")
+            text = "The companion starts hidden, with its icon next to the clock."
+            if s["autostart"] == "blocked":
+                text = "Turned off in Windows. Allow it in Windows Settings, Apps, Startup."
+            kit.label(card, text, fg=MUTED, wrap=480).pack(anchor="w")
         where = f"{s['address']}:{s['port']}" if s["lan"] else f"127.0.0.1:{s['port']}"
         key = "the system's keyring" if s["key_storage"] == "keyring" else "a private file, because no keyring is in use"
         card = kit.card(self._body.inner)
         for label, value in (("Address", where), ("Secrets are protected by", key), ("Configuration", s["config_dir"])):
             kit.label(card, label, font=kit.small, fg=MUTED).pack(anchor="w")
             kit.label(card, value or "", wrap=580).pack(anchor="w", pady=(0, px(8)))
+
+    def _autostart(self) -> str | None:
+        if sys.platform != "win32":
+            return None
+        from pocketos_companion_windows import autostart
+
+        return autostart.state(self._dir)
+
+    def _turn_autostart(self, on: bool) -> None:
+        from pocketos_companion_windows import autostart
+
+        try:
+            autostart.turn(on, self._dir)
+        except OSError as e:
+            self._failure(f"Windows refused the change: {e.strerror}")
+        self._refresh(force=True)
 
     def _draw_log(self, entries: Any) -> None:
         self._hint("What devices and agents did. Prompts, typed text and clipboard contents are never recorded.")
@@ -472,9 +493,16 @@ def _icon() -> Any:
     return image
 
 
-def main(config_dir: Path) -> int:
+def main(config_dir: Path, background: bool = False) -> int:
+    instance = None
     if sys.platform == "win32":
         import ctypes
+
+        from pocketos_companion_windows.instance import Instance
+
+        instance = Instance(config_dir, show=not background)
+        if not instance.first:
+            return 0
 
         with contextlib.suppress(OSError):
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
@@ -485,6 +513,13 @@ def main(config_dir: Path) -> int:
         window.icon = ImageTk.PhotoImage(_icon())  # type: ignore[attr-defined]  # keep a reference
         window.root.iconphoto(True, window.icon)  # type: ignore[attr-defined]
     window.start_tray()
-    window.reveal()
+    if instance is not None:
+        instance.listen(lambda: window._posted.put(window.reveal), lambda: window._posted.put(window.quit))
+    try:
+        AdminClient(config_dir).close()
+    except NotRunning:
+        launch.start_service(config_dir)
+    if not background or window._tray is None:
+        window.reveal()
     window.root.mainloop()
     return 0

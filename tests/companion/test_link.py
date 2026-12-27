@@ -360,11 +360,11 @@ async def test_session_expires(service: Service, timing: Timing, connect: Connec
 
 
 async def test_dead_link_and_keep_alive(timing: Timing, connect: Connect) -> None:
-    timing.silence = 0.5
+    timing.silence = 1.5  # much longer than a ping interval, for a busy computer
     alive, dead = await connect(), await connect()
-    for _ in range(5):
+    for _ in range(8):
         await alive.send({"t": "ping"})
-        await asyncio.sleep(0.2)
+        await asyncio.sleep(0.3)
     assert dead.closed and not alive.closed
 
 

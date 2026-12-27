@@ -3,6 +3,9 @@
 The service that lets a paired PocketOS device control this computer and its coding
 agents. The wire format is in [`../protocol/PROTOCOL.md`](../protocol/PROTOCOL.md).
 
+On Windows the easy way is the installer: [setup guide](../docs/SETUP_WINDOWS.md). What follows is
+for running it from source, and for macOS.
+
 ## Install
 
 Python 3.12 or newer, from the repository's root:
@@ -17,11 +20,13 @@ have, with your own sign-in (`claude auth login`, `codex login`).
 ## Run
 
     pocketos-companion run        # the service, in this terminal
-    pocketos-companion gui        # window and tray icon; can start the service
+    pocketos-companion gui        # window and tray icon; also starts the service
     pocketos-companion status
     pocketos-companion stop
 
-Nothing is started automatically at login. On macOS there is no tray icon, only the window.
+Nothing starts when you sign in unless you turn it on, in the window's settings or with
+`pocketos-companion autostart on` (Windows only). `pocketos-companion quit` stops the service
+and closes the window. On macOS there is no tray icon, only the window.
 
 ## Pair a device
 

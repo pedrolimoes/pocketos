@@ -11,6 +11,7 @@ firmware, plus a Python companion service. Read [docs/ARCHITECTURE.md](docs/ARCH
 | Unit tests | `build/sim/tests/core/pocketos-tests` |
 | UI scripts | `python tests/ui/run.py` |
 | Companion tests | `python -m pytest tests/companion` |
+| Windows app and installer | `python scripts/build_windows_app.py`, then `tests/e2e/windows_app.py` and `windows_installer.py` |
 | Firmware (compile only) | `python scripts/build_firmware.py` |
 
 Use the Python in `.venv`.

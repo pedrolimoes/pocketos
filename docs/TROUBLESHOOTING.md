@@ -2,7 +2,7 @@
 
 | Problem | Cause and fix |
 |---|---|
-| The device does not find the computer | Turn on LAN access: `pocketos-companion lan on`, restart it, and allow Python through the Windows firewall for *private* networks. Or type the address by hand |
+| The device does not find the computer | Turn on LAN access: `pocketos-companion lan on`, restart it, and allow Python (or PocketOS Companion, if installed) through the Windows firewall for *private* networks. Or type the address by hand |
 | "The computer's identity changed" | The companion got a new certificate, or another machine answers at that address. If you reinstalled the companion, forget the computer and pair again |
 | "Pairing is not open" | Run `pocketos-companion pair` first; it stays open for two minutes |
 | An icon has a lock | That permission is off: `pocketos-companion caps DEVICE +input.control` |

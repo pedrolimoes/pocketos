@@ -1,0 +1,40 @@
+# PyInstaller recipe: one folder with two programs. Run through scripts/build_windows_app.py.
+import os
+import sys
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_submodules
+
+here = Path(SPECPATH)
+source = [str(here.parents[1] / "companion" / part) for part in ("common", "windows")]
+sys.path[:0] = source  # an editable installation is invisible to PyInstaller
+out = Path(os.environ["POCKETOS_PACKAGE_WORK"])
+hidden = collect_submodules("pocketos_companion") + collect_submodules("pocketos_companion_windows")
+hidden += collect_submodules("winrt") + ["pystray._win32", "win32timezone"]
+
+# One analysis serves both programs, which only differ in their first script.
+a = Analysis(
+    [str(here / "window.py"), str(here / "console.py")],
+    pathex=source,
+    hiddenimports=hidden,
+    excludes=["pytest", "_pytest", "IPython", "numpy", "setuptools", "pocketos_companion.testclient"],
+)
+# The agent library carries a copy of Claude Code, which is not ours to pass on;
+# the companion uses the user's own.
+a.binaries = [b for b in a.binaries if "claude_agent_sdk" not in b[0]]
+a.datas = [d for d in a.datas if "_bundled" not in d[0]]
+pyz = PYZ(a.pure)
+
+
+def program(script, other, name, console):
+    return EXE(
+        pyz, [s for s in a.scripts if s[0] != other], exclude_binaries=True, name=name, console=console, upx=False,
+        icon=str(out / "companion.ico"), version=str(out / f"{script}.version"),
+    )
+
+
+COLLECT(
+    program("window", "console", "PocketOS Companion", False),
+    program("console", "window", "pocketos-companion", True),
+    a.binaries, a.datas, upx=False, name="PocketOS Companion",
+)

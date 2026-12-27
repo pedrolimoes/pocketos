@@ -46,7 +46,7 @@ The mouse is your finger. Swipe up to unlock.
 
 ## Connect it to your computer
 
-Start the companion, then allow a folder for agents:
+On Windows you can [install it as an app](docs/SETUP_WINDOWS.md). From source: start the companion, then allow a folder for agents:
 
 ```powershell
 .venv/Scripts/pocketos-companion run
@@ -86,6 +86,7 @@ pin table is from public documents and unverified.
 | `firmware/` | ESP-IDF project and the ESP32-S3 version of that interface |
 | `simulator/` | Desktop window, screenshots, scripted input |
 | `companion/` | Service for Windows and macOS |
+| `packaging/` | Windows app and installer |
 | `protocol/` | Protocol description and shared test vectors |
 | `sdk/` | Example app and decks |
 | `tests/` | Unit, companion, UI script and end-to-end tests |

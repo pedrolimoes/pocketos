@@ -22,6 +22,7 @@ the hardware; 9 (release) not started.
 | Games, clock, calendar, notes, calculator, flashlight | yes | tested | n/a | yes | no |
 | Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
+| Windows app and installer | yes | n/a | tested on this PC, in a test folder | n/a | n/a |
 | Companion on macOS | yes | n/a | **never run on a Mac** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
@@ -45,14 +46,21 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | CI workflow (`.github/workflows/ci.yml`) | **never run** |
 | Core unit tests | 130 checks, 0 failed |
 | UI scripts (`tests/ui/run.py`) | 4 of 4 pass |
-| Companion tests | 255 passed, 2 skipped |
+| Companion tests | 260 passed, 2 skipped |
 | Simulator against companion | 5 of 5 pass, and 1 test of the script runner |
 | Claude CLI against a scripted local model | 3 of 3 pass |
 | Leak check, 45 rounds of opening 18 apps | 71 bytes per opened app after warm-up |
+| Windows app and installer checks | pass, 83 MB installed, 38 MB setup file |
 | Firmware compile, ESP-IDF 5.5.7 | pass: 2,653,552 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
 
 Skipped: the live desktop tests (they move the pointer) and one file-link test
 that needs a Windows permission.
+
+Windows app, checked on 2026-12-27 with `tests/e2e/windows_app.py --prompt` and
+`tests/e2e/windows_installer.py`: hidden start, keyring, pairing, metrics, volume, windows,
+media state, one real Haiku prompt, quit; install, upgrade and uninstall while it runs.
+**Not verified:** a normal installation by double-click, a real sign-in, a PC that never
+had Python, the firewall question, and Windows 10.
 
 ## Known bugs and limits
 
@@ -75,7 +83,7 @@ that needs a Windows permission.
 
 - Showing the computer's own notifications on the device. Only agent events are sent.
 - OBS through its own interface. The sample deck only presses hotkeys.
-- Remote desktop streaming, Bluetooth, installers and a signed release.
+- Remote desktop streaming, Bluetooth, a macOS installer and signed releases.
 - Downloading firmware or app packages over the network. Decks are copied to the SD card.
 
 ## Security concerns
@@ -106,4 +114,4 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 2. Turn on LAN access and test discovery between the two computers.
 3. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.
-4. Then: signed updates over the air, flash encryption, installers.
+4. Then: signed updates over the air, flash encryption, a macOS installer, signing.
