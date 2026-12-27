@@ -11,7 +11,7 @@ the hardware; 9 (release) not started.
 |---|---|---|---|---|---|
 | Core services, home, lock, settings, keyboard | yes | tested | n/a | yes | no |
 | Link: pinned TLS, pairing, reconnect | yes | tested | tested | yes | no |
-| Background: built in, colors, picture from the computer | yes | tested | tested with the packaged Windows app from a test client | yes | no |
+| Background: built in, colors, picture from the computer | yes | tested | tested with the packaged Windows app from a test client, and by the user with the installed app and the simulator | yes | no |
 | Agent Hub with Codex | yes | tested | **tested with real Codex** | yes | no |
 | Agent Hub with Claude Code | yes | tested | **tested with real Claude Code** | yes | no |
 | Assistant | yes | tested | tested, one real answer through Codex | yes | no |
@@ -69,6 +69,13 @@ paired the simulator with it; `pocketos-companion devices` showed it connected.
 Not tried in the packaged app: mouse and keyboard, clipboard, screen preview and power.
 `windows_installer.py` was not repeated for
 the build with the background picture, because the app is now really installed on this PC.
+Instead the user ran that setup file over the normal installation on 2026-12-27. Afterwards
+the service ran the new version, local network access was still on, and the paired simulator
+connected again without pairing.
+Background picture, same day: the user chose a picture in the installed companion, got it on
+the simulator and reported that it works. The companion's log shows the picture being chosen.
+The transfer itself is not logged, and the simulator was back on Dusk with no saved picture
+when checked afterwards.
 **Not verified:** start at a real sign-in, uninstalling the normal installation, a PC that
 never had Python, the firewall question, and Windows 10.
 
