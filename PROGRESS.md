@@ -24,7 +24,7 @@ the hardware; 9 (release) started: the source is public, nothing is signed.
 | Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally | n/a | n/a |
-| Companion on macOS | yes | n/a | **never run on a Mac** | n/a | n/a |
+| Companion on macOS | yes | n/a | automated tests only, on GitHub's Mac; **never used on a real one** | n/a | n/a |
 | Mac app, menu bar icon, start at sign-in, disk image | written | n/a | **never built or run on a Mac** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
@@ -44,8 +44,9 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Check | Result |
 |---|---|
 | Simulator build, Windows, MSVC | pass |
-| Simulator build, macOS | **never tried** |
-| CI workflow (`.github/workflows/ci.yml`) | **never run** |
+| Simulator build, unit tests and UI scripts, macOS | pass on GitHub's Mac, [run 52184053380](https://github.com/pedrolimoes/pocketos/actions/runs/52184053380) |
+| CI on Windows | pass, [run 52185140951](https://github.com/pedrolimoes/pocketos/actions/runs/52185140951) |
+| Companion tests, macOS | 269 passed, 1 failed in run 52184053380: a test that assumed Windows. Corrected, not yet repeated on a Mac |
 | Core unit tests | 130 checks, 0 failed |
 | UI scripts (`tests/ui/run.py`) | 5 of 5 pass |
 | Companion tests, Windows | 269 passed, 3 skipped |
