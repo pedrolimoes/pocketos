@@ -8,7 +8,7 @@ agents. It is made for macOS 12 or newer.
 
 ## 1. Build the app
 
-There is no public download yet, so you build it once, on the Mac. It takes a few minutes and
+There is no download for the Mac yet, so you build it once, on the Mac. It takes a few minutes and
 installs what it needs inside the project's folder only.
 
 1. Install [Python 3.13](https://www.python.org/downloads/macos/) from python.org. The Python
@@ -19,10 +19,14 @@ installs what it needs inside the project's folder only.
 xcode-select --install
 ```
 
-3. In the PocketOS folder, build and check the app:
+3. Get PocketOS, then build and check the app:
 
 ```sh
-sh packaging/macos/build.sh
+git clone https://github.com/pedrolimoes/pocketos.git ~/pocketos
+```
+
+```sh
+sh ~/pocketos/packaging/macos/build.sh
 ```
 
 macOS may ask whether Terminal may control "System Events". The check works with either answer.

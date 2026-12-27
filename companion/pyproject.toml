@@ -7,6 +7,7 @@ name = "pocketos-companion"
 version = "0.1.0"
 description = "Desktop companion service for PocketOS devices"
 readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
 requires-python = ">=3.12"
 dependencies = [
   "claude-agent-sdk>=0.2.200",

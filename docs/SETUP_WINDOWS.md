@@ -8,7 +8,7 @@ or administrator rights.
 
 ## 1. Install
 
-1. Get `PocketOS-Companion-Setup-<version>.exe`. There is no public download yet, so
+1. Get `PocketOS-Companion-Setup-<version>.exe` from the [releases](https://github.com/pedrolimoes/pocketos/releases), or
    [build it yourself](../packaging/windows/README.md).
 2. Open it. Windows may say "Windows protected your PC", because the file is not signed.
    If you built it or trust where it came from, choose **More info**, then **Run anyway**.

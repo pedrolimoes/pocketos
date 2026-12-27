@@ -24,6 +24,14 @@ Needs Python 3.12 and a C++ compiler. On Windows: Visual Studio with "Desktop
 development with C++". On macOS: `xcode-select --install`.
 
 ```powershell
+git clone https://github.com/pedrolimoes/pocketos.git
+```
+
+```powershell
+cd pocketos
+```
+
+```powershell
 python -m venv .venv
 ```
 
@@ -97,6 +105,12 @@ pin table is from public documents and unverified.
 [Architecture](docs/ARCHITECTURE.md) · [Hardware](docs/HARDWARE.md) ·
 [Security](docs/SECURITY.md) · [SDK](docs/SDK.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Protocol](protocol/PROTOCOL.md)
+
+## License
+
+Free for personal, educational and other noncommercial use: you may use, change and share it under
+the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Selling it or using it commercially is not
+allowed. Third-party parts keep their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Claude Code and Codex are products of Anthropic and OpenAI. PocketOS is not
 affiliated with either; it runs the CLIs you installed, with your own sign-in.

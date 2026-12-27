@@ -1,9 +1,9 @@
 # Progress
 
-Last update: 2026-12-27. Version 0.1.0, not released.
+Last update: 2026-12-27. Version 0.1.0, an early version.
 
 **Phase:** 0 to 7 done except for everything on macOS; 8 (physical board) waiting for
-the hardware; 9 (release) not started.
+the hardware; 9 (release) started: the source is public, nothing is signed.
 
 ## Status by area
 

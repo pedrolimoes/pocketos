@@ -30,7 +30,8 @@ def bundled(name: str) -> set[str]:
 def write_notices(folder: Path) -> list[str]:
     """Copies the licences of everything in the package. Returns the packages without one."""
     folder.mkdir(parents=True, exist_ok=True)
-    lines, missing = ["PocketOS Companion contains these packages:\n"], []
+    (folder / "PocketOS.txt").write_bytes((Path(__file__).resolve().parents[1] / "LICENSE.md").read_bytes())
+    lines, missing = ["PocketOS Companion is under the license in PocketOS.txt. It contains these packages:\n"], []
     for name in sorted(bundled("pocketos-companion")):
         dist = metadata.distribution(name)
         info = dist.metadata
