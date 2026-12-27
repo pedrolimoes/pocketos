@@ -13,7 +13,7 @@ from typing import Any
 
 from ..errors import RpcError
 from ..text import clean, one_line
-from .base import AgentAdapter, AgentInfo, InfoCache, Message, RunHandle, Session, Usage, run_cli, show_fields
+from .base import AgentAdapter, AgentInfo, InfoCache, Message, RunHandle, Session, Usage, run_cli, show_fields, shown_path
 from .codex_rpc import CodexError, CodexServer, find_cli
 
 log = logging.getLogger(__name__)
@@ -101,18 +101,6 @@ def unwrap(command: str) -> str:
         if len(words) == 1:
             return words[0]
     return body
-
-
-def shown_path(path: str, root: str) -> str:
-    """Relative to the project when inside it, otherwise unchanged."""
-    if not os.path.isabs(path):
-        return path
-    try:
-        relative = os.path.relpath(path, root)
-    except ValueError:  # another drive
-        return path
-    outside = relative == os.pardir or relative.startswith(os.pardir + os.sep)
-    return path if outside else relative.replace(os.sep, "/")
 
 
 def describe(item: dict[str, Any], root: str) -> tuple[str, str]:

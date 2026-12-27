@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
@@ -141,6 +142,18 @@ def clip_history(messages: list[Message], budget: int = 13000) -> list[dict[str,
         return []
     share = budget // len(last) - 40
     return [{"role": m.role, "text": clip(m.text, share)} for m in last]
+
+
+def shown_path(path: str, root: str) -> str:
+    """Relative to the project when inside it, otherwise unchanged."""
+    if not os.path.isabs(path):
+        return path
+    try:
+        relative = os.path.relpath(path, root)
+    except ValueError:  # another drive
+        return path
+    outside = relative == os.pardir or relative.startswith(os.pardir + os.sep)
+    return path if outside else relative.replace(os.sep, "/")
 
 
 async def run_cli(*command: str, timeout: float = 15) -> tuple[int, str]:

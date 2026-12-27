@@ -1,9 +1,9 @@
 # Progress
 
-Last update: 2026-12-25. Version 0.1.0, not released.
+Last update: 2026-12-27. Version 0.1.0, not released.
 
-**Phase:** 0 to 7 done except for Claude Code with a real account and everything on
-macOS; 8 (physical board) waiting for the hardware; 9 (release) not started.
+**Phase:** 0 to 7 done except for everything on macOS; 8 (physical board) waiting for
+the hardware; 9 (release) not started.
 
 ## Status by area
 
@@ -12,7 +12,7 @@ macOS; 8 (physical board) waiting for the hardware; 9 (release) not started.
 | Core services, home, lock, settings, keyboard | yes | tested | n/a | yes | no |
 | Link: pinned TLS, pairing, reconnect | yes | tested | tested | yes | no |
 | Agent Hub with Codex | yes | tested | **tested with real Codex** | yes | no |
-| Agent Hub with Claude Code | yes | tested with a fake agent | **blocked: CLI signed out** | yes | no |
+| Agent Hub with Claude Code | yes | tested | **tested with real Claude Code** | yes | no |
 | Assistant | yes | tested | tested, one real answer through Codex | yes | no |
 | System Monitor | yes | tested | tested with real metrics | yes | no |
 | Volume, window list, screen preview, files | yes | tested | tested | yes | no |
@@ -25,6 +25,11 @@ macOS; 8 (physical board) waiting for the hardware; 9 (release) not started.
 | Companion on macOS | yes | n/a | **never run on a Mac** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
+
+Real Claude Code run, 2026-12-27: CLI 2.1.261 on Windows with a signed-in account and
+the Haiku model, from the simulator through the real service. An edit allowed on the
+device changed the file; a denied command and a denied edit changed nothing; a
+follow-up remembered its session; Stop ended a running task; sessions and usage opened.
 
 "Compiled" means built and linked, never run on a chip.
 
@@ -40,8 +45,8 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | CI workflow (`.github/workflows/ci.yml`) | **never run** |
 | Core unit tests | 130 checks, 0 failed |
 | UI scripts (`tests/ui/run.py`) | 4 of 4 pass |
-| Companion tests | 253 passed, 2 skipped |
-| Simulator against companion | 4 of 4 pass |
+| Companion tests | 255 passed, 2 skipped |
+| Simulator against companion | 5 of 5 pass, and 1 test of the script runner |
 | Claude CLI against a scripted local model | 3 of 3 pass |
 | Leak check, 45 rounds of opening 18 apps | 71 bytes per opened app after warm-up |
 | Firmware compile, ESP-IDF 5.5.7 | pass: 2,653,024 bytes, 51 % of the 5 MB slot; 139 KB of internal RAM used statically |
@@ -53,6 +58,10 @@ that needs a Windows permission.
 
 - Codex is used through `codex app-server`, which OpenAI calls experimental. A
   Codex update can break it.
+- Claude Code reads a lot per step: 37,000 tokens for a one-line answer and about 100,000
+  for a one-line edit in the real run, cached ones included. The cause was not measured;
+  the user's own plugins and connectors are loaded too.
+- Claude Code does not report the tokens of a stopped task, so none are shown.
 - CPU temperature is not available on Windows without administrator rights.
 - The companion cannot control windows that run as administrator.
 - On macOS, media control covers Music and Spotify only; there is no tray icon.
@@ -78,6 +87,9 @@ Fixed on 2026-12-25 after a review: a settings reset in Recovery removed the PIN
 while the pairings stayed, and a Codex run made Codex mark the project folder as
 trusted. Both now have a regression test.
 
+Fixed on 2026-12-27: a tap was lost when a screen rebuilt itself under the finger
+(`test_a_rebuild_waits_for_the_finger`).
+
 ## Hardware uncertainties
 
 The exact board is unconfirmed, and public sources disagree about the amplifier
@@ -90,9 +102,8 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Next steps
 
-1. Sign in with `claude auth login` and send a first real prompt to Claude Code.
-2. Run the companion on the MacBook and pair the simulator with it.
-3. Turn on LAN access and test discovery between the two computers.
-4. When the board arrives: follow the bring-up list, then measure memory, frame
+1. Run the companion on the MacBook and pair the simulator with it.
+2. Turn on LAN access and test discovery between the two computers.
+3. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.
-5. Then: signed updates over the air, flash encryption, installers.
+4. Then: signed updates over the air, flash encryption, installers.

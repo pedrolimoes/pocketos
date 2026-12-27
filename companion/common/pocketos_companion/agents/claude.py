@@ -34,7 +34,7 @@ from claude_agent_sdk import (
 
 from ..errors import RpcError
 from ..text import clean, one_line
-from .base import AgentAdapter, AgentInfo, InfoCache, Message, RunHandle, Session, Usage, run_cli, short_first, show_fields
+from .base import AgentAdapter, AgentInfo, InfoCache, Message, RunHandle, Session, Usage, run_cli, short_first, show_fields, shown_path
 
 log = logging.getLogger(__name__)
 
@@ -71,12 +71,12 @@ def find_cli() -> str | None:
     return found
 
 
-def subject(tool: str, args: dict[str, Any]) -> str:
+def subject(tool: str, args: dict[str, Any], root: str = "") -> str:
     """One line for the activity list. Never for an approval: it leaves things out."""
     for key in _SUBJECT:
         value = args.get(key)
         if isinstance(value, str) and value:
-            return value
+            return shown_path(value, root) if root and key.endswith("path") else value
     return json.dumps(args, ensure_ascii=False) if args else tool
 
 
@@ -196,9 +196,9 @@ class ClaudeAdapter(AgentAdapter):
             return PermissionResultDeny(message="The user denied this request.")
 
         client = self._factory(self.options(path, resume=session, can_use_tool=can_use_tool))
-        return await self._converse(client, run, prompt)
+        return await self._converse(client, run, prompt, path)
 
-    async def _converse(self, client: Client, run: RunHandle, prompt: str) -> bool:
+    async def _converse(self, client: Client, run: RunHandle, prompt: str, path: str = "") -> bool:
         interrupter: asyncio.Task[None] | None = None
 
         async def interrupt_when_cancelled() -> None:
@@ -211,7 +211,7 @@ class ClaudeAdapter(AgentAdapter):
                 return False
             await client.query(prompt)
             interrupter = asyncio.create_task(interrupt_when_cancelled())
-            reader = _Reader(run, self._limits)
+            reader = _Reader(run, self._limits, path)
             # After an interrupt this keeps reading until the final result, which
             # leaves the session file in a state that can be resumed.
             async for message in client.receive_response():
@@ -239,8 +239,8 @@ class ClaudeAdapter(AgentAdapter):
 class _Reader:
     """Translates SDK messages into run events."""
 
-    def __init__(self, run: RunHandle, limits: dict[str, dict[str, Any]]) -> None:
-        self._run, self._limits = run, limits
+    def __init__(self, run: RunHandle, limits: dict[str, dict[str, Any]], root: str) -> None:
+        self._run, self._limits, self._root = run, limits, root
         self._streamed = False
         self._wrote = False
         self._last = ""
@@ -282,7 +282,7 @@ class _Reader:
     def _assistant(self, message: AssistantMessage) -> None:
         for block in message.content:
             if isinstance(block, ToolUseBlock):
-                self._run.tool(block.id, block.name, subject(block.name, block.input), "running")
+                self._run.tool(block.id, block.name, subject(block.name, block.input, self._root), "running")
             elif isinstance(block, TextBlock) and message.parent_tool_use_id is None:
                 self._last = block.text
                 # Synthetic messages are the CLI's own errors; the result repeats them.
@@ -311,10 +311,12 @@ class _Reader:
             self._run.error(reason)
         usage = message.usage or {}
         read = [usage.get(k) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
+        # An interrupted run reports zeros although its prompt was read: that is unknown, not free.
+        tokens_in = sum(v for v in read if isinstance(v, int)) or None
         self._run.result(
             duration_ms=message.duration_ms,
-            tokens_in=sum(v for v in read if isinstance(v, int)) if any(isinstance(v, int) for v in read) else None,
-            tokens_out=usage.get("output_tokens"),
-            cost_usd=message.total_cost_usd,
+            tokens_in=tokens_in,
+            tokens_out=usage.get("output_tokens") if tokens_in else None,
+            cost_usd=message.total_cost_usd if tokens_in else None,
             text=(message.result or self._last) if self.ok else None,
         )

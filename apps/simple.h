@@ -1,5 +1,5 @@
 // A screen defined by one build function. refresh() rebuilds it in place and
-// keeps the scroll position; it is safe to call from callbacks of its widgets.
+// keeps the scroll position, after any touch has ended; it is safe to call from callbacks of its widgets.
 #pragma once
 #include <memory>
 
@@ -18,15 +18,9 @@ public:
         build_(this, root);
     }
     void refresh() {
-        std::weak_ptr<int> alive = alive_;
-        ui_post([this, alive] {
-            if (alive.expired() || !root_) return;
-            lv_obj_t *old = body();
-            int y = old ? lv_obj_get_scroll_y(old) : 0;
-            lv_obj_clean(root_);
-            build(root_);
-            if (lv_obj_t *b = body()) { lv_obj_update_layout(b); lv_obj_scroll_to_y(b, y, LV_ANIM_OFF); }
-        });
+        if (pending_) return;  // the rebuild that is on its way shows the newest state
+        pending_ = true;
+        ui_post(guard([this] { rebuild(); }));
     }
     // Runs `fn` only while this screen still exists.
     template <class F> auto guard(F fn) {
@@ -41,9 +35,26 @@ public:
     std::function<void()> shown, hidden;
 
 private:
+    // A rebuild under a finger would delete the pressed widget and lose the tap.
+    static bool touched() {
+        for (lv_indev_t *i = lv_indev_get_next(nullptr); i; i = lv_indev_get_next(i))
+            if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER && lv_indev_get_state(i) == LV_INDEV_STATE_PRESSED) return true;
+        return false;
+    }
+    void rebuild() {
+        if (!root_) { pending_ = false; return; }
+        if (touched()) { after(30, guard([this] { rebuild(); })); return; }
+        pending_ = false;
+        lv_obj_t *old = body();
+        int y = old ? lv_obj_get_scroll_y(old) : 0;
+        lv_obj_clean(root_);
+        build(root_);
+        if (lv_obj_t *b = body()) { lv_obj_update_layout(b); lv_obj_scroll_to_y(b, y, LV_ANIM_OFF); }
+    }
     lv_obj_t *body() { int n = (int)lv_obj_get_child_count(root_); return n > 1 ? lv_obj_get_child(root_, 1) : nullptr; }
     Build build_;
     lv_obj_t *root_ = nullptr;
+    bool pending_ = false;
     std::shared_ptr<int> alive_ = std::make_shared<int>(0);
 };
 

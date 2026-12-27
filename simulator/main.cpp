@@ -131,7 +131,7 @@ struct Script {
             return;
         }
         if (!waiting_text.empty()) {
-            if (find_text(waiting_text)) { waiting_text.clear(); ok(); }
+            if (find_text(waiting_text)) { waiting_text.clear(); until = now; ok(); }
             else if ((int)(now - until) >= 0) { fail("text did not appear: " + waiting_text); waiting_text.clear(); }
             return;
         }

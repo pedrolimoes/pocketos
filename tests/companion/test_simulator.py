@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import re
 import sys
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,17 @@ def allow_all(service: Service) -> str:
     device = service.devices.all()[0].id
     service.set_caps(device, dict.fromkeys(ALL, True))
     return device
+
+
+def test_wait_text_goes_on_when_the_text_appears(tmp_path: Path) -> None:
+    s = Sim(tmp_path / "state", tmp_path / "shots")
+    try:
+        s.do("open agents")
+        start = time.monotonic()
+        s.do("wait_text 15000 Agent Hub", "wait 1", "dump")
+        assert time.monotonic() - start < 7
+    finally:
+        s.close()
 
 
 async def test_control_through_the_screens(service: Service, sim: Sim, platform: FakePlatform) -> None:
@@ -122,6 +134,16 @@ async def test_control_through_the_screens(service: Service, sim: Sim, platform:
     assert not calls
     await run(sim, "tap_text Lock", "wait 300")
     await until(lambda: ("power", "lock") in calls)
+
+
+async def test_a_rebuild_waits_for_the_finger(service: Service, sim: Sim) -> None:
+    """The screen is rebuilt when a permission changes. A tile that is held then still works."""
+    device = service.devices.all()[0].id
+    await run(sim, "open pc", "wait_text 5000 Touchpad", "wait 1000")
+    await asyncio.to_thread(sim.do, "hold 120 190 900")  # not run(): reading the screen waits for the release
+    await asyncio.sleep(0.3)
+    service.set_caps(device, {"clipboard.sync": True})
+    await run(sim, "wait_text 3000 Not allowed yet", "tap_text OK", "wait 400", "tap_text Clipboard", "wait_text 3000 Send text")
 
 
 async def test_media_and_assistant(service: Service, sim: Sim, platform: FakePlatform) -> None:

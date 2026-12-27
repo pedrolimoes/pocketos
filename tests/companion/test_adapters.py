@@ -27,8 +27,9 @@ from claude_agent_sdk import (
 )
 from conftest import until
 
-from pocketos_companion.agents.claude import ClaudeAdapter, approval_detail, subject
-from pocketos_companion.agents.codex import CodexAdapter, policies, shown_path, unwrap
+from pocketos_companion.agents.base import shown_path
+from pocketos_companion.agents.claude import ClaudeAdapter, _Reader, approval_detail, subject
+from pocketos_companion.agents.codex import CodexAdapter, policies, unwrap
 from pocketos_companion.agents.runs import Run, RunManager
 from pocketos_companion.assistant import ClaudeBackend, CodexBackend, Exchange
 from pocketos_companion.errors import RpcError
@@ -215,6 +216,14 @@ def test_claude_approval_hides_no_argument(tool: str, args: dict[str, Any]) -> N
     assert name == tool and json.loads(shown) == args
 
 
+def test_claude_activity_paths_are_relative_to_the_project(tmp_path: Path) -> None:
+    root, inside, outside = str(tmp_path / "p"), str(tmp_path / "p" / "src" / "a.py"), str(tmp_path / "b.py")
+    assert subject("Edit", {"file_path": inside}, root) == "src/a.py"
+    assert subject("Read", {"file_path": outside}, root) == outside
+    assert subject("Bash", {"command": inside}, root) == inside
+    assert approval_detail("Edit", {"file_path": inside}).startswith(inside)  # what is allowed stays complete
+
+
 async def test_a_long_argument_does_not_hide_the_next_one() -> None:
     run = new_run()
     args = {"prompt": "x" * 20000, "bypass": True}
@@ -254,6 +263,15 @@ async def test_claude_failed_sign_in(tmp_path: Path) -> None:
     assert await adapter.run(run, str(tmp_path), "x", None) is False
     assert text_of(run) == ""
     assert [e["text"] for e in events(run) if e["kind"] == "error"] == ["Failed to authenticate"]
+
+
+def test_claude_zero_usage_is_unknown() -> None:
+    """An interrupted run reports zeros, although its prompt was read."""
+    run = new_run()
+    reader = _Reader(run, {}, "")
+    reader.feed(result(usage={"input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 0}, total_cost_usd=0))
+    final = events(run)[-1]
+    assert (final["tokens_in"], final["tokens_out"], final["cost_usd"], final["duration_ms"]) == (None, None, None, 1200)
 
 
 async def test_claude_cancel_interrupts_and_drains(tmp_path: Path) -> None:
