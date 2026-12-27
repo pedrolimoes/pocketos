@@ -2,7 +2,7 @@
 
 Last update: 2026-12-27. Version 0.1.0, an early version.
 
-**Phase:** 0 to 7 done except for everything on macOS; 8 (physical board) waiting for
+**Phase:** 0 to 7 done except for use on a real Mac; 8 (physical board) waiting for
 the hardware; 9 (release) started: the source is public, nothing is signed.
 
 ## Status by area
@@ -25,7 +25,7 @@ the hardware; 9 (release) started: the source is public, nothing is signed.
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally | n/a | n/a |
 | Companion on macOS | yes | n/a | automated tests only, on GitHub's Mac; **never used on a real one** | n/a | n/a |
-| Mac app, menu bar icon, start at sign-in, disk image | written | n/a | **never built or run on a Mac** | n/a | n/a |
+| Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; **never used by a person** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
 
@@ -46,7 +46,8 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Simulator build, Windows, MSVC | pass |
 | Simulator build, unit tests and UI scripts, macOS | pass on GitHub's Mac, [run 52184053380](https://github.com/pedrolimoes/pocketos/actions/runs/52184053380) |
 | CI on Windows | pass, [run 52185140951](https://github.com/pedrolimoes/pocketos/actions/runs/52185140951) |
-| Companion tests, macOS | 269 passed, 1 failed in run 52184053380: a test that assumed Windows. Corrected, not yet repeated on a Mac |
+| Companion tests, macOS | pass on GitHub's Mac, [run 52186663173](https://github.com/pedrolimoes/pocketos/actions/runs/52186663173) |
+| Mac app, build and check on GitHub's Mac | builds; 16 of 17 checks pass in [run 52186663173](https://github.com/pedrolimoes/pocketos/actions/runs/52186663173), quitting failed. A fix is written, **not yet run on a Mac** |
 | Core unit tests | 130 checks, 0 failed |
 | UI scripts (`tests/ui/run.py`) | 5 of 5 pass |
 | Companion tests, Windows | 269 passed, 3 skipped |
@@ -80,12 +81,11 @@ The transfer itself is not logged. The user then removed the picture again.
 **Not verified:** start at a real sign-in, uninstalling the normal installation, a PC that
 never had Python, the firewall question, and Windows 10.
 
-Mac app, 2026-12-27: written on Windows, where a Mac app can be neither built nor run. Checked
-there: every package it needs exists for Apple silicon and Python 3.12 to 3.14; every Quartz and
-AppKit name it uses is in those packages; the recipe names the right two programs; and, with
-macOS replaced by stand-ins, start at sign-in, the search path, clicks, app and media answers,
-and the Settings page. **Everything else is unverified**, first of all the build itself, the menu
-bar icon inside Tk's main loop, one window through signals, the permissions and the look.
+Mac app, 2026-12-27: written on Windows, then built and started hidden on GitHub's Mac
+([run 52186663173](https://github.com/pedrolimoes/pocketos/actions/runs/52186663173)). Passed there: signature, Keychain, one window, menu bar icon without
+a window, pairing, metrics, processes, device background, a clean environment for started apps.
+Quitting did not pass. **Not verified:** the look, the permission questions, mouse and keyboard,
+start at a real sign-in, installing from the disk image, and agents (neither was installed there).
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
