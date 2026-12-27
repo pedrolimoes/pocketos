@@ -31,6 +31,7 @@ def test_command_from_source(tmp_path: Path) -> None:
 
 def test_command_when_packaged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(sys, "executable", str(tmp_path / launch.CONSOLE_EXE))
     (tmp_path / launch.WINDOW_EXE).touch()
     # Never the console program, which would open a black window.
