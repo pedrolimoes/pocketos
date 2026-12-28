@@ -27,6 +27,9 @@ The result is `build/windows-app/PocketOS-Companion-Setup-<version>.exe`.
 | `python tests/e2e/windows_app.py` | Starts the packaged app hidden, pairs, reads this computer, quits. `--prompt` sends one tiny prompt to Claude Code and costs quota |
 | `python tests/e2e/windows_installer.py` | Installs into `build/`, upgrades and uninstalls. Refuses when the app is really installed |
 
+For a release, make the tag and the release on GitHub, then run the workflow "Release" with that tag. It builds
+the installer from the tag, runs both checks on a clean computer, and attaches the file and its checksum.
+
 The package has two programs: `PocketOS Companion.exe` (window, tray icon, service) and
 `pocketos-companion.exe` (command line). It leaves out the copy of Claude Code that the
 agent library carries, because that is not ours to pass on; the build fails if it is found.

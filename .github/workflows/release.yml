@@ -1,0 +1,71 @@
+# Builds the Windows installer from a released version, tests it on a clean
+# computer, and attaches it to that release. Started by hand only.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release, such as v0.1.0
+        required: true
+permissions:
+  contents: read
+env:
+  TAG: ${{ inputs.tag }}
+  INNO: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+  INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+defaults:
+  run:
+    shell: bash
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Use the newest checks on the released code
+        run: git checkout "$GITHUB_SHA" -- tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e "./companion[test]" -r packaging/requirements.txt
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $setup = "$env:RUNNER_TEMP\innosetup.exe"
+          Invoke-WebRequest $env:INNO -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne $env:INNO_SHA256) { throw "Inno Setup is not the expected file" }
+          $to = "$PWD\build\tools\innosetup"
+          Start-Process $setup -Wait -ArgumentList "/PORTABLE=1", "/VERYSILENT", "/CURRENTUSER", "/DIR=`"$to`""
+          if (-not (Test-Path "$to\ISCC.exe")) { throw "Inno Setup was not unpacked" }
+      - run: python scripts/build_windows_app.py
+      - run: python tests/e2e/windows_app.py
+      - run: python tests/e2e/windows_installer.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: build/windows-app/PocketOS-Companion-Setup-*.exe
+          if-no-files-found: error
+  attach:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: Attach it and write its checksum into the release text
+        run: |
+          file=$(ls PocketOS-Companion-Setup-*.exe)
+          sum=$(sha256sum "$file" | cut -d' ' -f1)
+          gh release upload "$TAG" "$file"
+          gh release view "$TAG" --json body --jq .body > notes.md
+          sed -i -E "s/\b[0-9a-f]{64}\b/$sum/" notes.md
+          gh release edit "$TAG" --notes-file notes.md
+          echo "$sum  $file"

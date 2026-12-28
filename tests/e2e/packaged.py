@@ -42,11 +42,11 @@ def wait(test: Any, seconds: float) -> Any:
 
 
 async def maybe(client: Client, method: str) -> Any:
-    """macOS refuses some calls until the user allows them, and some computers have no volume control."""
+    """macOS refuses some calls until the user allows them, and GitHub's computers may have no sound."""
     try:
         return await client.call(method, timeout=30)
     except CallError as e:
-        if sys.platform == "win32" or e.code not in ("unavailable", "unsupported"):
+        if (sys.platform == "win32" and "CI" not in os.environ) or e.code not in ("unavailable", "unsupported"):
             raise
         print(f"SKIP  {method}: {e}", flush=True)
         return None
