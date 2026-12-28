@@ -3,7 +3,7 @@
 Last update: 2026-12-27. Version 0.1.0, an early version.
 
 **Phase:** 0 to 7 done except for use on a real Mac; 8 (physical board) waiting for
-the hardware; 9 (release) started: the source is public, nothing is signed.
+the hardware; 9 (release) started: the source and an unsigned Windows installer are public.
 
 ## Status by area
 
@@ -23,7 +23,7 @@ the hardware; 9 (release) started: the source is public, nothing is signed.
 | Games, clock, calendar, notes, calculator, flashlight | yes | tested | n/a | yes | no |
 | Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
-| Windows app and installer | yes | n/a | tested on one PC, also installed normally | n/a | n/a |
+| Windows app and installer | yes | n/a | tested on one PC, also installed normally, and on GitHub's Windows | n/a | n/a |
 | Companion on macOS | yes | n/a | automated tests only, on GitHub's Mac; **never used on a real one** | n/a | n/a |
 | Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; **never used by a person** | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
@@ -70,14 +70,16 @@ access was turned on and pairing opened. Later that day the user
 paired the simulator with it; `pocketos-companion devices` showed it connected.
 
 Not tried in the packaged app: mouse and keyboard, clipboard, screen preview and power.
-`windows_installer.py` was not repeated for
-the build with the background picture, because the app is now really installed on this PC.
-Instead the user ran that setup file over the normal installation on 2026-12-27. Afterwards
+`windows_installer.py` cannot
+run on this PC any more, because the app is now really installed here. The user ran that setup file over the normal installation on 2026-12-27. Afterwards
 the service ran the new version, local network access was still on, and the paired simulator
 connected again without pairing.
 Background picture, same day: the user chose a picture in the installed companion, got it on
 the simulator and reported that it works. The companion's log shows the picture being chosen.
 The transfer itself is not logged. The user then removed the picture again.
+Public installer, 2026-12-27: version 0.1.0 was built from its tag on GitHub's Windows and passed
+`windows_app.py` and `windows_installer.py` there (install, upgrade, uninstall), [run 52196153246](https://github.com/pedrolimoes/pocketos/actions/runs/52196153246).
+It was then downloaded from the release page; its checksum is the published one.
 **Not verified:** start at a real sign-in, uninstalling the normal installation, a PC that
 never had Python, the firewall question, and Windows 10.
 
