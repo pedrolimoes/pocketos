@@ -2,7 +2,7 @@
 
 Last update: 2026-12-28. Version 0.1.0, an early version.
 
-**Phase:** 0 to 7 done except for use on a real Mac; 8 (physical board) waiting for
+**Phase:** 0 to 7 done, with parts still to be tried on a real Mac; 8 (physical board) waiting for
 the hardware; 9 (release) started: the source and unsigned downloads for Windows and Mac are public.
 
 ## Status by area
@@ -24,8 +24,8 @@ the hardware; 9 (release) started: the source and unsigned downloads for Windows
 | Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally, and on GitHub's Windows | n/a | n/a |
-| Companion on macOS | yes | n/a | automated tests only, on GitHub's Mac; **never used on a real one** | n/a | n/a |
-| Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; **never used by a person** | n/a | n/a |
+| Companion on macOS | yes | n/a | automated tests on GitHub's Mac; the user reports the app works on a MacBook, **single functions not confirmed** | n/a | n/a |
+| Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; the public download was tried by the user on a MacBook | n/a | n/a |
 | LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
 
@@ -90,7 +90,9 @@ and quitting. **Not verified:** the look, the permission questions, mouse and ke
 start at a real sign-in, installing from the disk image, and agents (neither was installed there).
 Public Mac download, 2026-12-28: version 0.1.0 for Apple silicon was built from its tag with
 `packaging/macos/build.sh`. The app, copied out of the disk image, passed the same checks, and every file
-in it was built for macOS 12 or older, [run 52198091881](https://github.com/pedrolimoes/pocketos/actions/runs/52198091881). It has only run on GitHub's macOS version.
+in it was built for macOS 12 or older, [run 52198091881](https://github.com/pedrolimoes/pocketos/actions/runs/52198091881).
+The user then tried the public download on their own MacBook and reported that it works. They did not
+list what they tried, so the points under "Not verified" above stay open until each one is confirmed.
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
@@ -142,8 +144,8 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Next steps
 
-1. Install the Mac download on the MacBook, try what only a person can check, and pair the
-   simulator with it.
+1. On the MacBook, confirm the open points one by one (permissions, mouse and keyboard, start at
+   sign-in, agents), and pair the simulator with it.
 2. Turn on LAN access and test discovery between the two computers.
 3. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.

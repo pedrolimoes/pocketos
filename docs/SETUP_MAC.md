@@ -3,8 +3,8 @@
 The companion lets your PocketOS device open apps, control the Mac and use your coding
 agents. It is made for macOS 12 or newer.
 
-> **Early version.** The app passes its automated checks on a Mac, but nobody has used it by hand
-> yet. [PROGRESS.md](../PROGRESS.md) says what has been verified.
+> **Early version.** The app passes its automated checks on a Mac, but it has only been
+> tried by hand on one MacBook. [PROGRESS.md](../PROGRESS.md) says what has been verified.
 
 ## 1. Download
 
