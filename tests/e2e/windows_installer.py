@@ -16,7 +16,7 @@ import winreg
 from pathlib import Path
 
 import psutil
-from windows_app import ROOT, check, wait
+from packaged import ROOT, check, wait
 
 APP = ROOT / "build/install-test"
 UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6D3F0C52-8B7E-4E0B-9C1B-2F5E7A41C9D4}_is1"
