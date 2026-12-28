@@ -17,15 +17,15 @@ the hardware; 9 (release) started: the source and unsigned downloads for Windows
 | Agent Hub with Claude Code | yes | tested | **tested with real Claude Code** | yes | no |
 | Assistant | yes | tested | tested, one real answer through Codex | yes | no |
 | System Monitor | yes | tested | tested with real metrics | yes | no |
-| Volume, window list, screen preview, files | yes | tested | tested | yes | no |
-| Touchpad, keyboard, macros, clipboard, media | yes | tested | tested against a fake desktop only from the device | yes | no |
+| Volume, window list, screen preview, files | yes | tested | tested on Windows; screen preview also confirmed by the user on a MacBook | yes | no |
+| Touchpad, keyboard, macros, clipboard, media | yes | tested | touchpad and keyboard confirmed by the user from the simulator on a MacBook; the rest from the device against a fake desktop only | yes | no |
 | Power | yes | tested | dry run only; never executed for real | yes | no |
 | Wake-on-LAN | yes | not tested | not tested | yes | no |
 | Games, clock, calendar, notes, calculator, flashlight | yes | tested | n/a | yes | no |
 | Decks and SDK example | yes | tested | deck tested against a fake desktop | yes | no |
 | Companion on Windows | yes | n/a | tested | n/a | n/a |
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally, and on GitHub's Windows | n/a | n/a |
-| Companion on macOS | yes | n/a | automated tests on GitHub's Mac; the user reports the app works on a MacBook, **single functions not confirmed** | n/a | n/a |
+| Companion on macOS | yes | n/a | automated tests on GitHub's Mac; the user confirmed mouse, keyboard and screen preview on a MacBook; **other functions not confirmed** | n/a | n/a |
 | Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; the public download was tried by the user on a MacBook | n/a | n/a |
 | LAN access and discovery | yes | n/a | simulator on Windows paired with the Mac app over Wi-Fi by typed address; the search now finds that Mac too (pairing from a search result not tried) | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
@@ -102,6 +102,8 @@ it through a virtual network adapter. The user then tried it and reported "laggy
 naming the functions. The delay was the Wi-Fi: 17 to 20% of pings from the PC to the router and to the Mac
 were lost, with averages of 255 to 273 ms. Without Wi-Fi, against the test service on the same PC, 378
 touchpad movements went out every 22 ms (median, 35 ms at most) and the first one arrived after 36 to 74 ms.
+Asked on 2026-12-28, the user confirmed that mouse, keyboard and screen preview all worked on the MacBook in
+that try. This is the user's report; no automated run covers these three on a real Mac desktop.
 
 Search, 2026-12-28: the simulator now asks on every network of its computer, three times in 2.5 seconds.
 On the same PC, with five virtual adapters, 12 of 12 searches listed the Mac, and it showed on the
@@ -168,8 +170,8 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Next steps
 
-1. On the MacBook, confirm the open points one by one (permissions, mouse and keyboard, start at
-   sign-in, agents) with the paired simulator.
+1. On the MacBook, confirm the open points one by one (start at sign-in, agents, volume, media,
+   files) with the paired simulator.
 2. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.
 3. Then: signed updates over the air, flash encryption, signing.
