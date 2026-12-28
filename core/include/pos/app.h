@@ -33,6 +33,7 @@ struct AppInfo {
     const char *description;
     std::function<ScreenPtr()> create;
     bool removable = false;    // may be hidden in the App Center
+    bool hidden = false;       // never listed; opened by the system
 };
 
 namespace apps {
@@ -60,7 +61,8 @@ struct Page { lv_obj_t *header, *title, *body; };
 Page page(lv_obj_t *root, const std::string &title, const char *action_glyph = nullptr, std::function<void()> action = nullptr);
 
 namespace os {
-void start(bool show_boot = true);  // after set_hal() and LVGL display/input setup
+// After set_hal() and LVGL display/input setup. `offer_setup` opens the first-time setup on a new device.
+void start(bool show_boot = true, bool offer_setup = true);
 void tick();                        // one main-loop pass; returns after LVGL ran
 void user_activity();
 bool asleep();

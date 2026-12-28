@@ -4,6 +4,7 @@
 
 Every script starts with an empty state folder. "# restart" ends one simulator
 process and starts the next on the same state, so persistence is really tested.
+A script that begins with "# first start" sees the start screen and the first-time setup.
 """
 
 import argparse
@@ -30,6 +31,8 @@ def run(script: Path, shots: Path | None) -> tuple[str, bool, str]:
             piece = Path(tmp, f"part{n}.txt")
             piece.write_text(part, encoding="utf-8")
             cmd = [SIM, "--headless", "--fast", "--state", Path(tmp, "state"), "--script", piece, "--shots", shots or Path(tmp, "shots")]
+            if not parts[0].startswith("# first start"):
+                cmd += ["--no-boot", "--no-setup"]
             try:
                 p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
             except subprocess.TimeoutExpired:

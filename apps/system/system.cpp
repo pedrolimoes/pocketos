@@ -204,7 +204,7 @@ void add_app_list() {
             for (const char *cat : {"Connect", "Play", "Tools", "System"}) {
                 section(p.body, cat);
                 for (auto &a : apps::all()) {
-                    if (strcmp(a.category, cat) || !apps::enabled(a.id) || !strcmp(a.id, "apps")) continue;
+                    if (a.hidden || strcmp(a.category, cat) || !apps::enabled(a.id) || !strcmp(a.id, "apps")) continue;
                     lv_obj_t *r = line(p.body, 10);
                     lv_obj_set_height(r, 44);
                     lv_obj_set_style_radius(r, kRadius, 0);

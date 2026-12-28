@@ -23,6 +23,7 @@ void register_apps() {
     add_device_manager();
     add_system_info();
     add_app_center();
+    add_setup();
 #ifdef POS_SDK_EXAMPLES
     add_counter();
 #endif

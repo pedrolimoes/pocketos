@@ -242,5 +242,5 @@ async def test_revoked_device_is_told(service: Service, sim: Sim) -> None:
 
 async def test_forget_the_computer(service: Service, sim: Sim) -> None:
     """Its page is closed and told about the change at once; it must not draw itself again."""
-    await run(sim, "back", "wait_text 3000 Computers", "wait 300", "tap 120 90", "wait_text 3000 Forget computer", "tap_text Forget computer", "wait 300", "tap_text Forget")
+    await run(sim, "wait 500", "expect Computers", "tap 120 90", "wait_text 3000 Forget computer", "tap_text Forget computer", "wait 300", "tap_text Forget")
     await run(sim, "wait_text 5000 No computers paired")

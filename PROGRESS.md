@@ -10,6 +10,7 @@ the hardware; 9 (release) started: the source and unsigned downloads for Windows
 | Area | Implemented | Simulator | Real companion | Compiled for ESP32-S3 | Physical board |
 |---|---|---|---|---|---|
 | Core services, home, lock, settings, keyboard | yes | tested | n/a | yes | no |
+| Start screen and first-time setup | yes | tested (`tests/ui/setup.txt`), portrait and landscape | n/a | yes | no |
 | Link: pinned TLS, pairing, reconnect | yes | tested | tested | yes | no |
 | Background: built in, colors, picture from the computer | yes | tested | tested with the packaged Windows app from a test client, and by the user with the installed app and the simulator | yes | no |
 | Agent Hub with Codex | yes | tested | **tested with real Codex** | yes | no |
@@ -97,7 +98,10 @@ list what they tried, so the points under "Not verified" above stay open until e
 Two computers, 2026-12-27: the user paired the simulator on the Windows PC with the Mac app over Wi-Fi.
 The simulator logged the connection and held an encrypted link to the Mac on port 47811. The Mac also
 answered a search sent over the Wi-Fi adapter. The simulator's own search missed it, because Windows sent
-it through a virtual network adapter.
+it through a virtual network adapter. The user then tried it and reported "laggy but it works", without
+naming the functions. The delay was the Wi-Fi: 17 to 20% of pings from the PC to the router and to the Mac
+were lost, with averages of 255 to 273 ms. Without Wi-Fi, against the test service on the same PC, 378
+touchpad movements went out every 22 ms (median, 35 ms at most) and the first one arrived after 36 to 74 ms.
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits

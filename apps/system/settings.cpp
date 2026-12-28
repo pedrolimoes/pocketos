@@ -80,27 +80,32 @@ static ScreenPtr display_screen() {
     });
 }
 
+// Also a page of the first-time setup.
+void theme_and_accent(lv_obj_t *body) {
+    section(body, "Theme");
+    static const char *ids[] = {"dark", "black", "light"};
+    std::string t = settings::get("theme", "dark");
+    segments(body, {"Dark", "Black", "Light"}, t == "black" ? 1 : t == "light" ? 2 : 0, [](int i) { settings::set("theme", ids[i]); nav::rebuild(); });
+    section(body, "Accent color");
+    lv_obj_t *l = line(body, 0);
+    lv_obj_set_flex_align(l, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    int acc = settings::get_int("accent", 0);
+    for (int i = 0; i < 6; i++) {
+        lv_obj_t *o = box(l);
+        lv_obj_set_size(o, 32, 32);
+        lv_obj_set_ext_click_area(o, 3);
+        lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(o, lv_color_hex(kAccents[i].rgb), 0);
+        lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+        if (i == acc) { lv_obj_t *c = icon(o, ICON_CHECK, 20); color(c, lv_color_hex(0x1B0F02)); lv_obj_center(c); }
+        on_click(o, [i] { settings::set_int("accent", i); nav::rebuild(); });
+    }
+}
+
 static ScreenPtr look_screen() {
     return simple([](SimpleScreen *s, lv_obj_t *root) {
         Page p = page(root, "Appearance");
-        section(p.body, "Theme");
-        static const char *ids[] = {"dark", "black", "light"};
-        std::string t = settings::get("theme", "dark");
-        segments(p.body, {"Dark", "Black", "Light"}, t == "black" ? 1 : t == "light" ? 2 : 0, [](int i) { settings::set("theme", ids[i]); nav::rebuild(); });
-        section(p.body, "Accent color");
-        lv_obj_t *l = line(p.body, 0);
-        lv_obj_set_flex_align(l, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        int acc = settings::get_int("accent", 0);
-        for (int i = 0; i < 6; i++) {
-            lv_obj_t *o = box(l);
-            lv_obj_set_size(o, 32, 32);
-            lv_obj_set_ext_click_area(o, 3);
-            lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
-            lv_obj_set_style_bg_color(o, lv_color_hex(kAccents[i].rgb), 0);
-            lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-            if (i == acc) { lv_obj_t *c = icon(o, ICON_CHECK, 20); color(c, lv_color_hex(0x1B0F02)); lv_obj_center(c); }
-            on_click(o, [i] { settings::set_int("accent", i); nav::rebuild(); });
-        }
+        theme_and_accent(p.body);
         s->subs.push_back(subscribe(Topic::Settings, [s](const Event &e) { if (e.name.rfind("wall", 0) == 0) s->refresh(); }));
         section(p.body, "Wallpaper");
         static const char *walls[][2] = {{"dusk", "Dusk"}, {"tide", "Tide"}, {"ember", "Ember"}, {"none", "Plain"}, {"colors", "Colors"}, {"picture", "Picture"}};
@@ -157,34 +162,35 @@ static ScreenPtr notify_screen() {
     });
 }
 
+void ask_new_pin(std::function<void()> done) {
+    InputOptions o;
+    o.title = "New PIN (4 to 8 digits)";
+    o.numeric = o.password = true;
+    o.max = 8;
+    o.action = "Next";
+    input(o, [done](const std::string &a) {
+        if (a.size() < 4 || a.find('.') != std::string::npos) { toast("Use 4 to 8 digits", ICON_CIRCLE_ALERT); return; }
+        InputOptions o2;
+        o2.title = "Repeat the PIN";
+        o2.numeric = o2.password = true;
+        o2.max = 8;
+        o2.action = "Save";
+        input(o2, [done, a](const std::string &b) {
+            if (a != b) { toast("The PINs do not match", ICON_CIRCLE_ALERT); return; }
+            uint8_t salt[12];
+            hal().random(salt, sizeof salt);
+            settings::set("pin_salt", hex_encode(salt, sizeof salt));
+            settings::set("pin_hash", make_pin_hash(a));
+            done();
+        });
+    });
+}
+
 static ScreenPtr security_screen() {
     return simple([](SimpleScreen *s, lv_obj_t *root) {
         Page p = page(root, "Security");
         bool has = !settings::get("pin_hash").empty();
-        auto set_pin = [s] {
-            InputOptions o;
-            o.title = "New PIN (4 to 8 digits)";
-            o.numeric = o.password = true;
-            o.max = 8;
-            o.action = "Next";
-            input(o, s->guard([s](const std::string &a) {
-                if (a.size() < 4 || a.find('.') != std::string::npos) { toast("Use 4 to 8 digits", ICON_CIRCLE_ALERT); return; }
-                InputOptions o2;
-                o2.title = "Repeat the PIN";
-                o2.numeric = o2.password = true;
-                o2.max = 8;
-                o2.action = "Save";
-                input(o2, s->guard([s, a](const std::string &b) {
-                    if (a != b) { toast("The PINs do not match", ICON_CIRCLE_ALERT); return; }
-                    uint8_t salt[12];
-                    hal().random(salt, sizeof salt);
-                    settings::set("pin_salt", hex_encode(salt, sizeof salt));
-                    settings::set("pin_hash", make_pin_hash(a));
-                    toast("PIN saved", ICON_LOCK);
-                    s->refresh();
-                }));
-            }));
-        };
+        auto set_pin = [s] { ask_new_pin(s->guard([s] { toast("PIN saved", ICON_LOCK); s->refresh(); })); };
         auto check_then = [s](std::function<void()> next) {
             InputOptions o;
             o.title = "Current PIN";
@@ -207,18 +213,23 @@ static const Zone kZones[] = {
     {"Sydney", "AEST-10AEDT,M10.1.0,M4.1.0/3"}, {"S\xC3\xA3o Paulo", "<-03>3"}, {"New York", "EST5EDT,M3.2.0,M11.1.0"}, {"Chicago", "CST6CDT,M3.2.0,M11.1.0"},
     {"Denver", "MST7MDT,M3.2.0,M11.1.0"}, {"Los Angeles", "PST8PDT,M3.2.0,M11.1.0"}};
 
+// The clock rows of the settings page and of the first-time setup.
+void clock_rows(SimpleScreen *s, lv_obj_t *body) {
+    toggle_row(body, ICON_CLOCK, "24-hour clock", "", settings::get_bool("clock24", true), [s](bool v) { settings::set_bool("clock24", v); s->refresh(); });
+    if (hal().info().simulated) { row(body, ICON_GLOBE, "Time zone", "The simulator uses the computer's clock"); return; }
+    std::string tz = settings::get("tz", "UTC0");
+    int sel = 0;
+    std::vector<std::string> names;
+    for (int i = 0; i < (int)(sizeof kZones / sizeof *kZones); i++) { names.push_back(kZones[i].name); if (tz == kZones[i].tz) sel = i; }
+    row(body, ICON_GLOBE, "Time zone", names[sel], "", [names, sel, s] { choose("Time zone", names, sel, s->guard([s](int i) { settings::set("tz", kZones[i].tz); hal().set_timezone(kZones[i].tz); s->refresh(); })); });
+    lv_obj_set_width(muted(body, "The clock is set from the internet when Wi-Fi is connected."), lv_pct(100));
+}
+
 static ScreenPtr time_screen() {
     return simple([](SimpleScreen *s, lv_obj_t *root) {
         Page p = page(root, "Date and time");
         row(p.body, ICON_CLOCK, clock_text(), date_text(true));
-        toggle_row(p.body, ICON_CLOCK, "24-hour clock", "", settings::get_bool("clock24", true), [s](bool v) { settings::set_bool("clock24", v); s->refresh(); });
-        if (hal().info().simulated) { row(p.body, ICON_GLOBE, "Time zone", "The simulator uses the computer's clock"); return; }
-        std::string tz = settings::get("tz", "UTC0");
-        int sel = 0;
-        std::vector<std::string> names;
-        for (int i = 0; i < (int)(sizeof kZones / sizeof *kZones); i++) { names.push_back(kZones[i].name); if (tz == kZones[i].tz) sel = i; }
-        row(p.body, ICON_GLOBE, "Time zone", names[sel], "", [names, sel, s] { choose("Time zone", names, sel, s->guard([s](int i) { settings::set("tz", kZones[i].tz); hal().set_timezone(kZones[i].tz); s->refresh(); })); });
-        lv_obj_set_width(muted(p.body, "The clock is set from the internet when Wi-Fi is connected."), lv_pct(100));
+        clock_rows(s, p.body);
     });
 }
 
@@ -301,6 +312,7 @@ void add_settings() {
             row(p.body, ICON_PACKAGE, "Firmware", "", kVersion, go(firmware_screen));
             row(p.body, ICON_ACTIVITY, "Diagnostics", "", "", go(diagnostics_screen));
             row(p.body, ICON_INFO, "About", "", "", go(about_screen));
+            row(p.body, ICON_SPARKLES, "Set up again", "", "", [] { nav::open("setup"); });
             row(p.body, ICON_TRASH_2, "Factory reset", "", "", factory_reset, pal().danger);
         });
     }});

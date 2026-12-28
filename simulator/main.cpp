@@ -218,7 +218,7 @@ struct Script {
 int main(int argc, char **argv) {
     std::string state = "simulator/state", script_path, cmds;
     int scale = 2;
-    bool headless = false, fast = false, boot = true, from_stdin = false;
+    bool headless = false, fast = false, boot = true, setup = true, from_stdin = false;
     Script script;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -228,12 +228,13 @@ int main(int argc, char **argv) {
         else if (a == "--headless") headless = true;
         else if (a == "--fast") fast = true;
         else if (a == "--no-boot") boot = false;
+        else if (a == "--no-setup") setup = false;
         else if (a == "--script") script_path = next();
         else if (a == "--do") cmds = next();
         else if (a == "--stdin") from_stdin = true;
         else if (a == "--shots") script.shots = next();
         else {
-            printf("pocketos-sim [--scale N] [--state DIR] [--headless] [--fast] [--no-boot]\n"
+            printf("pocketos-sim [--scale N] [--state DIR] [--headless] [--fast] [--no-boot] [--no-setup]\n"
                    "             [--script FILE | --do \"cmd; cmd\" | --stdin] [--shots DIR]\n");
             return a == "--help" ? 0 : 2;
         }
@@ -286,7 +287,7 @@ int main(int argc, char **argv) {
     });
     lv_timer_set_period(lv_indev_get_read_timer(in), 10);
 
-    os::start(boot);
+    os::start(boot, setup);
     bool running = true;
     int shown_light = -1;
     while (running) {

@@ -82,10 +82,13 @@ static void ask_address(const std::string &current, std::function<void(std::stri
     });
 }
 
-static ScreenPtr add_screen() {
+ScreenPtr add_computer_screen() {
     struct State { std::vector<FoundPc> found; bool searching = false, once = false; };
     auto st = std::make_shared<State>();
-    return simple([st](SimpleScreen *s, lv_obj_t *root) {
+    size_t before = link::paired().size();
+    return simple([st, before](SimpleScreen *s, lv_obj_t *root) {
+        // Paired: this page has done its work.
+        s->shown = [s, before] { if (link::paired().size() > before) ui_post(s->guard([] { nav::back(); })); };
         auto search = [st, s] {
             st->searching = true;
             link::discover(s->guard([st, s](std::vector<FoundPc> f) { st->found = std::move(f); st->searching = false; s->refresh(); }));
@@ -129,10 +132,10 @@ static ScreenPtr pc_screen(const std::string &id) {
 void add_device_manager() {
     apps::add({"devices", "Devices", ICON_LAPTOP, 0x2F80ED, "System", "Pair and manage computers", [] {
         return simple([](SimpleScreen *s, lv_obj_t *root) {
-            Page p = page(root, "Computers", ICON_PLUS, [] { nav::push(add_screen()); });
+            Page p = page(root, "Computers", ICON_PLUS, [] { nav::push(add_computer_screen()); });
             s->subs.push_back(subscribe(Topic::Link, [s](const Event &) { s->refresh(); }));
             if (link::paired().empty()) {
-                empty_state(p.body, ICON_LAPTOP, "No computers paired", "Install the companion app on your computer, then add it here.", "Add computer", [] { nav::push(add_screen()); });
+                empty_state(p.body, ICON_LAPTOP, "No computers paired", "Install the companion app on your computer, then add it here.", "Add computer", [] { nav::push(add_computer_screen()); });
                 return;
             }
             for (auto &pc : link::paired()) {

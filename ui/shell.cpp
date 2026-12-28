@@ -199,7 +199,7 @@ void build_home() {
     lv_obj_t *page = nullptr;
     int n = 0;
     for (auto &a : apps::all()) {
-        if (!apps::enabled(a.id)) continue;
+        if (a.hidden || !apps::enabled(a.id)) continue;
         if (n % (cols * rows) == 0) {
             page = box(pages);
             lv_obj_set_size(page, hres(), lv_pct(100));
@@ -547,38 +547,61 @@ void build_lock() {
 }
 
 // ---- boot ----
+void animate(lv_obj_t *o, int from, int to, int ms, int wait, lv_anim_exec_xcb_t fn) {
+    fn(o, from);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, o);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, ms);
+    lv_anim_set_delay(&a, wait);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+    lv_anim_set_exec_cb(&a, fn);
+    lv_anim_start(&a);
+}
+
+// The ring is decoration, not progress: starting takes no time worth measuring.
 void boot_animation() {
     lv_obj_t *b = box(lv_layer_sys());
     lv_obj_set_size(b, lv_pct(100), lv_pct(100));
     lv_obj_set_style_bg_color(b, lv_color_hex(0x07080B), 0);
     lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
     lv_obj_set_style_text_color(b, lv_color_white(), 0);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);  // a tap must not reach the screen behind it
+    lv_obj_t *ring = lv_arc_create(b);
+    lv_obj_set_size(ring, 132, 132);
+    lv_obj_align(ring, LV_ALIGN_CENTER, 0, -30);
+    lv_obj_remove_flag(ring, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_style(ring, nullptr, LV_PART_KNOB);
+    lv_arc_set_rotation(ring, 270);
+    lv_arc_set_bg_angles(ring, 0, 360);
+    lv_obj_set_style_arc_width(ring, 3, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(ring, lv_color_hex(0x1C2029), LV_PART_MAIN);
+    lv_obj_set_style_arc_width(ring, 3, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(ring, pal().accent, LV_PART_INDICATOR);
     lv_obj_t *l = lv_image_create(b);
     lv_image_set_src(l, &logo_84);
     lv_obj_set_style_image_recolor(l, pal().accent, 0);
     lv_obj_set_style_image_recolor_opa(l, LV_OPA_COVER, 0);
-    lv_obj_align(l, LV_ALIGN_CENTER, 0, -34);
+    lv_obj_align(l, LV_ALIGN_CENTER, 0, -30);
     lv_obj_t *n = line(b, 0);
     lv_obj_set_width(n, LV_SIZE_CONTENT);
     label(n, "Pocket", Font::Big);
     color(label(n, "OS", Font::Big), pal().accent);
-    lv_obj_align(n, LV_ALIGN_CENTER, 0, 34);
+    lv_obj_align(n, LV_ALIGN_CENTER, 0, 62);
     lv_obj_t *v = label(b, std::string("Version ") + kVersion, Font::Small);
     color(v, lv_color_hex(0x8C92A0));
-    lv_obj_align(v, LV_ALIGN_BOTTOM_MID, 0, -14);
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a, l);
-    lv_anim_set_values(&a, 0, 255);
-    lv_anim_set_duration(&a, 500);
-    lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_image_opa((lv_obj_t *)o, (lv_opa_t)v, 0); });
-    lv_anim_start(&a);
-    lv_anim_set_var(&a, n);
-    lv_anim_set_values(&a, 14, 0);
-    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-    lv_anim_set_exec_cb(&a, [](void *o, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *)o, v, 0); });
-    lv_anim_start(&a);
-    lv_obj_delete_delayed(b, 1300);
+    lv_obj_align(v, LV_ALIGN_BOTTOM_MID, 0, -12);
+    bool moving = settings::get_bool("animations", true);
+    if (moving) {
+        animate(ring, 0, 360, 1300, 150, [](void *o, int32_t v) { lv_arc_set_angles((lv_obj_t *)o, 0, v); });
+        animate(l, 0, 255, 600, 0, [](void *o, int32_t v) { lv_obj_set_style_image_opa((lv_obj_t *)o, (lv_opa_t)v, 0); });
+        animate(n, 0, 255, 450, 500, [](void *o, int32_t v) {
+            lv_obj_set_style_text_opa((lv_obj_t *)o, (lv_opa_t)v, 0);
+            lv_obj_set_style_translate_y((lv_obj_t *)o, (255 - v) / 16, 0);
+        });
+    } else lv_arc_set_angles(ring, 0, 360);
+    after(moving ? 1900 : 900, [b] { slide(b, 0, -vres(), 240, true, [b] { lv_obj_delete_async(b); }); });
 }
 
 // Shown instead of the home screen after three starts in a row that never
@@ -794,8 +817,18 @@ void user_activity() {
 bool asleep() { return g_asleep; }
 void lock() { if (!g_lock) build_lock(); update_bar(); }
 
-void start(bool boot) {
+// A new device has neither settings nor computers. Until the setup is finished it comes back at every start.
+static bool needs_setup() {
+    std::string raw;
+    if (settings::get("setup") == "open") return true;
+    if (hal().kv_get("system", "settings", raw) || hal().kv_get("pair", "pcs", raw)) return false;
+    settings::set("setup", "open");
+    return true;
+}
+
+void start(bool boot, bool offer_setup) {
     settings::load();
+    bool setup = offer_setup && needs_setup();
     hal().set_timezone(settings::get("tz", "UTC0"));
     hal().set_volume(settings::get_int("volume", 50));
     load_theme();
@@ -812,7 +845,8 @@ void start(bool boot) {
     register_apps();
     build_home();
     build_bar();
-    if (settings::get_bool("lock_on_boot", true)) lock();
+    if (setup) nav::open("setup");
+    else if (settings::get_bool("lock_on_boot", true)) lock();
     if (boot) boot_animation();
     g_started = true;
     g_last_activity = hal().ms();

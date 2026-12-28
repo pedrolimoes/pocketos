@@ -13,7 +13,7 @@ class ScriptError(AssertionError):
 class Sim:
     def __init__(self, state, shots):
         Path(shots).mkdir(parents=True, exist_ok=True)
-        self.p = subprocess.Popen([str(EXE), "--headless", "--no-boot", "--stdin", "--state", str(state), "--shots", str(shots)],
+        self.p = subprocess.Popen([str(EXE), "--headless", "--no-boot", "--no-setup", "--stdin", "--state", str(state), "--shots", str(shots)],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1)
         self.log, self.q = [], queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()

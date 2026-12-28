@@ -12,13 +12,13 @@ import time
 import psutil
 from sim import EXE
 
-APPS = "agents pc monitor media assistant files settings apps devices sysinfo wifitools appcenter decks games clock notes calendar calculator".split()
+APPS = "setup agents pc monitor media assistant files settings apps devices sysinfo wifitools appcenter decks games clock notes calendar calculator".split()
 cycles = int(sys.argv[1]) if len(sys.argv) > 1 else 60
 
 
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="pocketos-leak-") as tmp:
-        p = subprocess.Popen([EXE, "--headless", "--fast", "--no-boot", "--stdin", "--state", tmp], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p = subprocess.Popen([EXE, "--headless", "--fast", "--no-boot", "--no-setup", "--stdin", "--state", tmp], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         proc = psutil.Process(p.pid)
 
         def send(*commands: str) -> None:

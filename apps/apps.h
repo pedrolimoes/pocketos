@@ -25,6 +25,7 @@ void add_device_manager();
 void add_app_center();
 void add_app_list();
 void add_settings();
+void add_setup();    // first-time setup, not listed
 
 // Shared by every screen that needs a computer: builds the offline message and
 // returns true when the link is not online.

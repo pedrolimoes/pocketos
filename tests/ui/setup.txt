@@ -1,0 +1,108 @@
+# first start
+# The setup opens by itself on a new device, survives a restart and does not come back.
+wait 2600
+expect Welcome
+expect_not Swipe up to unlock
+shot setup_1_welcome
+tap_text Start
+wait 400
+expect Simulated radio
+shot setup_2_wifi
+tap_text Change network
+wait 600
+expect Join hidden network
+back
+wait 400
+expect Change network
+tap_text Continue
+wait 400
+expect 24-hour clock
+shot setup_3_clock
+# restart
+wait 2600
+expect Welcome
+tap_text Start
+wait 400
+tap_text Continue
+wait 400
+tap_text Continue
+wait 400
+expect Accent color
+shot setup_4_look
+tap_text Light
+wait 500
+expect_setting theme light
+expect Accent color
+tap_text Dark
+wait 500
+tap_text Back
+wait 400
+expect 24-hour clock
+tap_text Continue
+wait 400
+tap_text Continue
+wait 400
+shot setup_5_pin
+tap_text Set a PIN
+wait 300
+type 2468
+tap_text Next
+wait 300
+type 2468
+tap_text Save
+wait 600
+expect PIN is set
+tap_text Continue
+wait 400
+expect github.com/pedrolimoes/pocketos
+shot setup_6_computer
+tap_text Add computer
+wait 400
+expect Enter address
+back
+wait 400
+tap_text Skip
+wait 400
+expect All set
+expect None
+shot setup_7_ready
+tap_text Start using PocketOS
+wait 500
+expect_app home
+expect_setting setup done
+# restart
+wait 2600
+expect Swipe up to unlock
+expect_not Welcome
+set lock_on_boot 0
+# restart
+wait 2600
+open settings
+wait 400
+scroll_to Set up again
+tap_text Set up again
+wait 400
+expect Welcome
+back
+wait 400
+expect_app home
+open setup
+wait 400
+set orientation landscape
+apply
+wait 600
+shot setup_landscape_1
+tap_text Start
+wait 400
+shot setup_landscape_2
+# restart
+wait 900
+shot boot_landscape
+set orientation portrait
+# restart
+wait 250
+shot boot_1
+wait 550
+shot boot_2
+wait 900
+shot boot_3
