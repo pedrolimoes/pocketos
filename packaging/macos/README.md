@@ -1,7 +1,7 @@
 # Building the Mac app
 
-Makes one disk image from the companion's source. It publishes nothing. **It has never been run
-on a Mac**, so expect to fix something the first time.
+Makes one disk image from the companion's source. It publishes nothing.
+The workflow "Release" uses it for the download, see [the Windows notes](../windows/README.md).
 
 ```sh
 sh packaging/macos/build.sh

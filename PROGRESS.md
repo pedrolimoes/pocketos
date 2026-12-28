@@ -1,9 +1,9 @@
 # Progress
 
-Last update: 2026-12-27. Version 0.1.0, an early version.
+Last update: 2026-12-28. Version 0.1.0, an early version.
 
 **Phase:** 0 to 7 done except for use on a real Mac; 8 (physical board) waiting for
-the hardware; 9 (release) started: the source and an unsigned Windows installer are public.
+the hardware; 9 (release) started: the source and unsigned downloads for Windows and Mac are public.
 
 ## Status by area
 
@@ -88,6 +88,9 @@ Mac app, 2026-12-27: written on Windows, then built and started hidden on GitHub
 a window, pairing, metrics, processes, device background, a clean environment for started apps,
 and quitting. **Not verified:** the look, the permission questions, mouse and keyboard,
 start at a real sign-in, installing from the disk image, and agents (neither was installed there).
+Public Mac download, 2026-12-28: version 0.1.0 for Apple silicon was built from its tag with
+`packaging/macos/build.sh`. The app, copied out of the disk image, passed the same checks, and every file
+in it was built for macOS 12 or older, [run 52198091881](https://github.com/pedrolimoes/pocketos/actions/runs/52198091881). It has only run on GitHub's macOS version.
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
@@ -139,8 +142,8 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Next steps
 
-1. Build the Mac app on the MacBook with `packaging/macos/build.sh`, fix what fails, and pair
-   the simulator with it.
+1. Install the Mac download on the MacBook, try what only a person can check, and pair the
+   simulator with it.
 2. Turn on LAN access and test discovery between the two computers.
 3. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.

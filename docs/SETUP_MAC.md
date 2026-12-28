@@ -3,42 +3,21 @@
 The companion lets your PocketOS device open apps, control the Mac and use your coding
 agents. It is made for macOS 12 or newer.
 
-> **Not tried on a real Mac yet.** The app was written and checked on Windows as far as that
-> goes. [PROGRESS.md](../PROGRESS.md) says what has been verified.
+> **Early version.** The app passes its automated checks on a Mac, but nobody has used it by hand
+> yet. [PROGRESS.md](../PROGRESS.md) says what has been verified.
 
-## 1. Build the app
+## 1. Download
 
-There is no download for the Mac yet, so you build it once, on the Mac. It takes a few minutes and
-installs what it needs inside the project's folder only.
-
-1. Install [Python 3.13](https://www.python.org/downloads/macos/) from python.org. The Python
-   that comes with Xcode is too old.
-2. Open **Terminal** and get Apple's command line tools, if you do not have them:
-
-```sh
-xcode-select --install
-```
-
-3. Get PocketOS, then build and check the app:
-
-```sh
-git clone https://github.com/pedrolimoes/pocketos.git ~/pocketos
-```
-
-```sh
-sh ~/pocketos/packaging/macos/build.sh
-```
-
-macOS may ask whether Terminal may control "System Events". The check works with either answer.
-At the end a window opens with the app in it.
+Get `PocketOS-Companion-<version>-arm64.dmg` from the
+[releases](https://github.com/pedrolimoes/pocketos/releases). It is for Macs with Apple silicon (M1 or
+newer). For a Mac with an Intel processor, [build it yourself](#build-it-yourself).
 
 ## 2. Install
 
-1. Drag **PocketOS Companion** onto **Applications**, then eject the disk image.
-2. Open it from Applications. An app you built yourself opens without a warning.
-   If you copied it from another Mac, macOS says it cannot check it, because it is not signed by
-   a developer known to Apple. If you trust it: **System Settings**, **Privacy & Security**,
-   **Open Anyway**.
+1. Open the downloaded file, drag **PocketOS Companion** onto **Applications**, then eject the disk image.
+2. Open it from Applications. The first time, macOS blocks it, because it is not signed by a
+   developer known to Apple. If you trust it, choose **Done**, then open **System Settings**,
+   **Privacy & Security**, scroll down and choose **Open Anyway**. macOS asks this once per version.
 
 Closing the window keeps it running, with an icon in the menu bar. **Quit** (Cmd+Q) also stops
 the service. To keep the service, choose **Quit, keep the service running** from the menu bar icon.
@@ -95,10 +74,36 @@ that and still shows it as on.
 
 ## Update
 
-Quit the companion, build again, and drag the new app over the old one. Devices and settings stay.
+Quit the companion, get the new version, and drag the new app over the old one. Devices and settings stay.
 Without a paid Apple signature macOS sees every build as a new app, so it asks for the Keychain
 again, and Accessibility and Screen Recording have to be allowed again: remove the old entry from
 the list with **−** first.
+
+## Build it yourself
+
+It takes a few minutes and installs what it needs inside the project's folder only. An app you
+built yourself opens without a warning.
+
+1. Install [Python 3.13](https://www.python.org/downloads/macos/) from python.org. The Python
+   that comes with Xcode is too old.
+2. Open **Terminal** and get Apple's command line tools, if you do not have them:
+
+```sh
+xcode-select --install
+```
+
+3. Get PocketOS, then build and check the app:
+
+```sh
+git clone https://github.com/pedrolimoes/pocketos.git ~/pocketos
+```
+
+```sh
+sh ~/pocketos/packaging/macos/build.sh
+```
+
+macOS may ask whether Terminal may control "System Events". The check works with either answer.
+At the end a window opens with the app in it.
 
 ## Uninstall
 

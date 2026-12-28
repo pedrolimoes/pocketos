@@ -48,14 +48,14 @@ build/sim/pocketos-sim.exe
 ```
 
 On macOS the programs are in `.venv/bin` instead of `.venv/Scripts`, and the
-simulator is `build/sim/pocketos-sim`. It has not been built on a Mac yet.
+simulator is `build/sim/pocketos-sim`.
 
 The mouse is your finger. Swipe up to unlock.
 
 ## Connect it to your computer
 
-You can install it as an app on [Windows](docs/SETUP_WINDOWS.md), or build one for the [Mac](docs/SETUP_MAC.md)
-(not tried on a real Mac yet). From source: start the companion, then allow a folder for agents:
+You can install it as an app on [Windows](docs/SETUP_WINDOWS.md) or the [Mac](docs/SETUP_MAC.md)
+(there only checked automatically so far). From source: start the companion, then allow a folder for agents:
 
 ```powershell
 .venv/Scripts/pocketos-companion run
