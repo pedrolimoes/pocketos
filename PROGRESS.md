@@ -26,7 +26,7 @@ the hardware; 9 (release) started: the source and unsigned downloads for Windows
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally, and on GitHub's Windows | n/a | n/a |
 | Companion on macOS | yes | n/a | automated tests on GitHub's Mac; the user reports the app works on a MacBook, **single functions not confirmed** | n/a | n/a |
 | Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; the public download was tried by the user on a MacBook | n/a | n/a |
-| LAN access and discovery | yes | n/a | **not tested across two machines** | yes | no |
+| LAN access and discovery | yes | n/a | simulator on Windows paired with the Mac app over Wi-Fi by typed address; **search from the simulator does not work on a PC with virtual network adapters** | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
 
 Real Claude Code run, 2026-12-27: CLI 2.1.261 on Windows with a signed-in account and
@@ -93,6 +93,11 @@ Public Mac download, 2026-12-28: version 0.1.0 for Apple silicon was built from 
 in it was built for macOS 12 or older, [run 52198091881](https://github.com/pedrolimoes/pocketos/actions/runs/52198091881).
 The user then tried the public download on their own MacBook and reported that it works. They did not
 list what they tried, so the points under "Not verified" above stay open until each one is confirmed.
+
+Two computers, 2026-12-27: the user paired the simulator on the Windows PC with the Mac app over Wi-Fi.
+The simulator logged the connection and held an encrypted link to the Mac on port 47811. The Mac also
+answered a search sent over the Wi-Fi adapter. The simulator's own search missed it, because Windows sent
+it through a virtual network adapter.
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
@@ -148,8 +153,8 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Next steps
 
 1. On the MacBook, confirm the open points one by one (permissions, mouse and keyboard, start at
-   sign-in, agents), and pair the simulator with it.
-2. Turn on LAN access and test discovery between the two computers.
+   sign-in, agents) with the paired simulator.
+2. Send the simulator's search through every network adapter, then test discovery again.
 3. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.
 4. Then: signed updates over the air, flash encryption, signing.
