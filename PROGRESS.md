@@ -46,8 +46,8 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Simulator build, Windows, MSVC | pass |
 | Simulator build, unit tests and UI scripts, macOS | pass on GitHub's Mac, [run 52184053380](https://github.com/pedrolimoes/pocketos/actions/runs/52184053380) |
 | CI on Windows | pass, [run 52185140951](https://github.com/pedrolimoes/pocketos/actions/runs/52185140951) |
-| Companion tests, macOS | pass on GitHub's Mac, [run 52186663173](https://github.com/pedrolimoes/pocketos/actions/runs/52186663173) |
-| Mac app, build and check on GitHub's Mac | builds; 16 of 17 checks pass in [run 52186663173](https://github.com/pedrolimoes/pocketos/actions/runs/52186663173), quitting failed. A fix is written, **not yet run on a Mac** |
+| Companion tests, macOS | pass on GitHub's Mac, [run 52190828073](https://github.com/pedrolimoes/pocketos/actions/runs/52190828073) |
+| Mac app, build and check on GitHub's Mac | builds, all 17 checks pass, [run 52191927774](https://github.com/pedrolimoes/pocketos/actions/runs/52191927774) |
 | Core unit tests | 130 checks, 0 failed |
 | UI scripts (`tests/ui/run.py`) | 5 of 5 pass |
 | Companion tests, Windows | 269 passed, 3 skipped |
@@ -82,9 +82,9 @@ The transfer itself is not logged. The user then removed the picture again.
 never had Python, the firewall question, and Windows 10.
 
 Mac app, 2026-12-27: written on Windows, then built and started hidden on GitHub's Mac
-([run 52186663173](https://github.com/pedrolimoes/pocketos/actions/runs/52186663173)). Passed there: signature, Keychain, one window, menu bar icon without
-a window, pairing, metrics, processes, device background, a clean environment for started apps.
-Quitting did not pass. **Not verified:** the look, the permission questions, mouse and keyboard,
+([run 52191927774](https://github.com/pedrolimoes/pocketos/actions/runs/52191927774)). Passed there: signature, Keychain, one window, menu bar icon without
+a window, pairing, metrics, processes, device background, a clean environment for started apps,
+and quitting. **Not verified:** the look, the permission questions, mouse and keyboard,
 start at a real sign-in, installing from the disk image, and agents (neither was installed there).
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
