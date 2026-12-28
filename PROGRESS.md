@@ -27,7 +27,7 @@ the hardware; 9 (release) started: the source and unsigned downloads for Windows
 | Windows app and installer | yes | n/a | tested on one PC, also installed normally, and on GitHub's Windows | n/a | n/a |
 | Companion on macOS | yes | n/a | automated tests on GitHub's Mac; the user reports the app works on a MacBook, **single functions not confirmed** | n/a | n/a |
 | Mac app, menu bar icon, start at sign-in, disk image | yes | n/a | built and run hidden on GitHub's Mac; the public download was tried by the user on a MacBook | n/a | n/a |
-| LAN access and discovery | yes | n/a | simulator on Windows paired with the Mac app over Wi-Fi by typed address; **search from the simulator does not work on a PC with virtual network adapters** | yes | no |
+| LAN access and discovery | yes | n/a | simulator on Windows paired with the Mac app over Wi-Fi by typed address; the search now finds that Mac too (pairing from a search result not tried) | yes | no |
 | Firmware update | two slots with rollback | n/a | no download or signing yet | yes | no |
 
 Real Claude Code run, 2026-12-27: CLI 2.1.261 on Windows with a signed-in account and
@@ -50,7 +50,7 @@ the mouse, typing) replaced by a recorder, so tests do not disturb the computer.
 | Companion tests, macOS | pass on GitHub's Mac, [run 52190828073](https://github.com/pedrolimoes/pocketos/actions/runs/52190828073) |
 | Mac app, build and check on GitHub's Mac | builds, all 17 checks pass, [run 52191927774](https://github.com/pedrolimoes/pocketos/actions/runs/52191927774) |
 | Core unit tests | 130 checks, 0 failed |
-| UI scripts (`tests/ui/run.py`) | 5 of 5 pass |
+| UI scripts (`tests/ui/run.py`) | 6 of 6 pass |
 | Companion tests, Windows | 269 passed, 3 skipped |
 | Simulator against companion | 6 of 6 pass, and 1 test of the script runner |
 | Claude CLI against a scripted local model | 3 of 3 pass |
@@ -102,6 +102,12 @@ it through a virtual network adapter. The user then tried it and reported "laggy
 naming the functions. The delay was the Wi-Fi: 17 to 20% of pings from the PC to the router and to the Mac
 were lost, with averages of 255 to 273 ms. Without Wi-Fi, against the test service on the same PC, 378
 touchpad movements went out every 22 ms (median, 35 ms at most) and the first one arrived after 36 to 74 ms.
+
+Search, 2026-12-28: the simulator now asks on every network of its computer, three times in 2.5 seconds.
+On the same PC, with five virtual adapters, 12 of 12 searches listed the Mac, and it showed on the
+"Add computer" page. `test_search_uses_the_network_with_the_internet` failed before the change and
+passes after it. The board has one network adapter, so there only the repeating is new; not tried on a board.
+
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
@@ -158,7 +164,6 @@ Listed with reasons in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 1. On the MacBook, confirm the open points one by one (permissions, mouse and keyboard, start at
    sign-in, agents) with the paired simulator.
-2. Send the simulator's search through every network adapter, then test discovery again.
-3. When the board arrives: follow the bring-up list, then measure memory, frame
+2. When the board arrives: follow the bring-up list, then measure memory, frame
    rate and stability.
-4. Then: signed updates over the air, flash encryption, signing.
+3. Then: signed updates over the air, flash encryption, signing.

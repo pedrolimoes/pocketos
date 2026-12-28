@@ -528,10 +528,10 @@ void pair_confirm(bool match) { g_pair_answer = match ? 1 : -1; }
 void pair_cancel() { g_pair_answer = -1; }
 
 // ---- discovery and wake ----
-void discover(std::function<void(std::vector<FoundPc>)> done) {
+void discover(std::function<void(std::vector<FoundPc>)> done, int port) {
     auto found = std::make_shared<std::vector<FoundPc>>();
-    run_background([found] {
-        udp_broadcast_query("POCKETOS?1", 47810, 1500, [](void *ctx, const std::string &from, const std::string &data) {
+    run_background([found, port] {
+        udp_broadcast_query("POCKETOS?1", port, 2500, [](void *ctx, const std::string &from, const std::string &data) {
             auto &list = *(std::vector<FoundPc> *)ctx;
             Json j = Json::parse(data);
             if (!j.valid() || j["pocketos"].num() != 1 || list.size() >= 12) return;

@@ -6,7 +6,9 @@ Only the desktop and the agent are fakes, so nothing on this computer moves.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
+import socket
 import sys
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -18,7 +20,7 @@ from conftest import FakeAgent, FakePlatform, until
 
 from PIL import Image
 
-from pocketos_companion import router
+from pocketos_companion import network, router
 from pocketos_companion.admin import AdminServer
 from pocketos_companion.agents.base import RunHandle
 from pocketos_companion.capabilities import ALL
@@ -65,6 +67,38 @@ def allow_all(service: Service) -> str:
     device = service.devices.all()[0].id
     service.set_caps(device, dict.fromkeys(ALL, True))
     return device
+
+
+def test_search_uses_the_network_with_the_internet(tmp_path: Path) -> None:
+    """Virtual adapters must not swallow the search, nor may one lost packet."""
+    primary = network._primary_ipv4()
+    if primary is None:
+        pytest.skip("this computer has no network")
+    answer = {"pocketos": 1, "pc_id": "a" * 32, "name": "Test Mac", "os": "macos", "port": 47811}
+    asked: list[str] = []
+    s = Sim(tmp_path / "state", tmp_path / "shots")
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as pc:
+            pc.bind(("0.0.0.0", 0))
+            pc.settimeout(0.1)
+            s.do(f"search {pc.getsockname()[1]}")
+            end, first = time.monotonic() + 10, 0.0
+            while time.monotonic() < end and primary not in asked:
+                try:
+                    query, sender = pc.recvfrom(64)
+                except TimeoutError:
+                    continue
+                assert query == b"POCKETOS?1"
+                first = first or time.monotonic()
+                if sender[0] != primary or time.monotonic() - first < 0.3:
+                    continue  # the first round is lost
+                asked.append(sender[0])
+                pc.sendto(json.dumps(answer).encode(), sender)
+        assert primary in asked
+        s.do("wait 4000")
+        assert sum(x.startswith("found Test Mac at ") for x in s.cmd("dump")) == 1
+    finally:
+        s.close()
 
 
 def test_wait_text_goes_on_when_the_text_appears(tmp_path: Path) -> None:

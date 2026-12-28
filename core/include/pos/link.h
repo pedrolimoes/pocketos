@@ -52,7 +52,7 @@ void pair(const std::string &host, int port, PairCallback cb);
 void pair_confirm(bool match);
 void pair_cancel();
 
-void discover(std::function<void(std::vector<FoundPc>)> done);
+void discover(std::function<void(std::vector<FoundPc>)> done, int port = 47810);
 bool wake(const PairedPc &pc, std::string &error);
 }  // namespace link
 

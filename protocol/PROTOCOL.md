@@ -8,8 +8,9 @@ reachable from the internet, every action checked against a capability.
 
 ## 1. Discovery (UDP 47810)
 
-Optional. The device broadcasts the ASCII datagram `POCKETOS?1`. A companion
-with LAN access enabled answers the sender with one JSON datagram:
+Optional. The device broadcasts the ASCII datagram `POCKETOS?1`, three times in
+case one is lost. The simulator sends it to every network its computer is on. A
+companion with LAN access enabled answers the sender with one JSON datagram:
 
 ```json
 {"pocketos":1,"pc_id":"9f2c...","name":"Gaming PC","os":"windows","port":47811}

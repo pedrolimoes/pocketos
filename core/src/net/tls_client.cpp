@@ -1,5 +1,6 @@
 #include "tls_client.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "mbedtls/net_sockets.h"
@@ -25,6 +26,10 @@ static void net_init() { static bool done = [] { WSADATA d; return WSAStartup(MA
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#ifndef ESP_PLATFORM
+#include <ifaddrs.h>
+#include <net/if.h>
+#endif
 using sock_t = int;
 static constexpr sock_t INVALID_SOCKET = -1;
 static void close_socket(sock_t s) { ::close(s); }
@@ -201,23 +206,66 @@ static sock_t open_broadcast() {
     return s;
 }
 
+// 255.255.255.255 leaves through one adapter only, which on a computer with
+// virtual adapters is often the wrong one. The broadcast address of each network
+// goes out through the adapter of that network. The board has one adapter.
+#ifdef ESP_PLATFORM
+static std::vector<uint32_t> network_broadcasts(sock_t) { return {}; }
+#else
+static std::vector<uint32_t> network_broadcasts(sock_t s) {
+    std::vector<uint32_t> out;
+    auto add = [&out](unsigned flags, uint32_t ip, uint32_t mask) {
+        uint32_t b = ip | ~mask;
+        if (!(flags & IFF_UP) || (flags & (IFF_LOOPBACK | IFF_POINTTOPOINT)) || !ip || mask >= 0xFFFFFFFE || !mask) return;
+        if (out.size() < 16 && std::find(out.begin(), out.end(), b) == out.end()) out.push_back(b);
+    };
+#ifdef _WIN32
+    INTERFACE_INFO info[32];
+    DWORD size = 0;
+    if (WSAIoctl(s, SIO_GET_INTERFACE_LIST, nullptr, 0, info, sizeof info, &size, nullptr, nullptr) == 0)
+        for (DWORD i = 0; i < size / sizeof info[0]; i++)
+            add(info[i].iiFlags, ntohl(info[i].iiAddress.AddressIn.sin_addr.s_addr), ntohl(info[i].iiNetmask.AddressIn.sin_addr.s_addr));
+#else
+    (void)s;
+    ifaddrs *all = nullptr;
+    if (getifaddrs(&all) == 0) {
+        for (ifaddrs *a = all; a; a = a->ifa_next)
+            if (a->ifa_addr && a->ifa_netmask && a->ifa_addr->sa_family == AF_INET)
+                add(a->ifa_flags, ntohl(((sockaddr_in *)a->ifa_addr)->sin_addr.s_addr), ntohl(((sockaddr_in *)a->ifa_netmask)->sin_addr.s_addr));
+        freeifaddrs(all);
+    }
+#endif
+    return out;
+}
+#endif
+
 int udp_broadcast_query(const std::string &q, int port, int wait_ms, void (*cb)(void *, const std::string &, const std::string &), void *ctx) {
     sock_t s = open_broadcast();
     if (s == INVALID_SOCKET) return -1;
     sockaddr_in to{};
     to.sin_family = AF_INET;
     to.sin_port = htons((uint16_t)port);
-    int sent = 0;
+    std::vector<uint32_t> targets;
     // A companion on the same computer as the simulator listens on loopback only.
-    uint32_t targets[] = {(uint32_t)INADDR_BROADCAST, hal().info().simulated ? (uint32_t)INADDR_LOOPBACK : 0u};
-    for (uint32_t t : targets) {
-        if (!t) continue;
-        to.sin_addr.s_addr = htonl(t);
-        if (sendto(s, q.data(), (int)q.size(), 0, (sockaddr *)&to, sizeof to) > 0) sent++;
-    }
+    if (hal().info().simulated) targets.push_back((uint32_t)INADDR_LOOPBACK);
+    targets.push_back((uint32_t)INADDR_BROADCAST);
+    for (uint32_t b : network_broadcasts(s)) targets.push_back(b);
+    // Wi-Fi drops broadcasts easily, so the question is asked three times. A
+    // companion answers one address at most twice a second.
+    constexpr int kRounds = 3, kRoundMs = 600;
+    int sent = 0, rounds = 0;
     uint32_t start = hal().ms();
-    while (sent && (int)(hal().ms() - start) < wait_ms) {
-        if (!wait_socket(s, false, wait_ms - (int)(hal().ms() - start))) break;
+    for (int t; (t = (int)(hal().ms() - start)) < wait_ms;) {
+        if (rounds < kRounds && t >= rounds * kRoundMs) {
+            for (uint32_t a : targets) {
+                to.sin_addr.s_addr = htonl(a);
+                if (sendto(s, q.data(), (int)q.size(), 0, (sockaddr *)&to, sizeof to) > 0) sent++;
+            }
+            rounds++;
+            if (!sent) break;
+        }
+        int left = (rounds < kRounds ? std::min(wait_ms, rounds * kRoundMs) : wait_ms) - t;
+        if (!wait_socket(s, false, std::max(0, left))) continue;
         char b[512];
         sockaddr_in from{};
         socklen_t fl = sizeof from;
