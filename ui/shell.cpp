@@ -688,10 +688,11 @@ void back() {
         return;
     }
     // Freed on the next pass: back() usually runs inside a widget of this page.
+    // The screen goes with its widgets, so a rebuild it posted in this pass finds it gone.
     auto dead = std::make_shared<Live>(std::move(r->stack.back()));
     r->stack.pop_back();
     lv_obj_add_flag(dead->root, LV_OBJ_FLAG_HIDDEN);
-    ui_post([dead] { lv_obj_delete(dead->root); });
+    ui_post([dead] { lv_obj_delete(dead->root); dead->screen.reset(); });
     show_top(true, false);
 }
 

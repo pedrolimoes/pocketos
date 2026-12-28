@@ -132,6 +132,9 @@ trusted. Both now have a regression test.
 Fixed on 2026-12-27: a tap was lost when a screen rebuilt itself under the finger
 (`test_a_rebuild_waits_for_the_finger`).
 
+Fixed on 2026-12-27: forgetting a paired computer crashed the device software every time. Its page
+was freed but still redrew itself (`test_forget_the_computer`).
+
 ## Hardware uncertainties
 
 The exact board is unconfirmed, and public sources disagree about the amplifier
