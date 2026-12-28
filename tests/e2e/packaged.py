@@ -147,7 +147,8 @@ def run_app(
             check("only the icon shows", len(running()) >= 2 and not seen, ", ".join(seen))
             asyncio.run(use(system, port, cli, probe, prompt))
             cli("quit")
-            ended = wait(lambda: not running(), 5)
+            # On a Mac an ended child stays in the list of processes until it is polled.
+            ended = wait(lambda: app.poll() is not None and not running(), 5)
             left = ", ".join(p.info["exe"] for p in running())
             check("quit ends every process", ended and app.poll() == 0, "" if ended and app.poll() == 0 else f"exit code {app.poll()}, left: {left}")
         finally:
