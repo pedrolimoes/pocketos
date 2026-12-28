@@ -83,6 +83,7 @@ static bool g_has_target = false;
 static PairedPc g_target;
 static std::atomic<uint32_t> g_generation{0};  // bumped to make the thread drop its connection
 static std::atomic<bool> g_online{false};
+static std::atomic<int> g_discovery_port{47810};
 
 static void set_state(LinkState s, const std::string &reason) {
     if (g_state == s && g_reason == reason) return;
@@ -286,10 +287,12 @@ static Json hello() {
     return j;
 }
 
+static bool is_computer(TlsClient &c, const PairedPc &pc) { return linkcrypto::same(b64(c.fingerprint()), pc.fp); }
+
 enum class AuthResult { Ok, Retry, Rejected };
 
 static AuthResult authenticate(TlsClient &c, const PairedPc &pc, std::vector<std::string> &caps, std::string &err) {
-    if (!linkcrypto::same(b64(c.fingerprint()), pc.fp)) {
+    if (!is_computer(c, pc)) {
         err = "The computer's identity changed. Connection refused.";
         return AuthResult::Rejected;
     }
@@ -363,6 +366,53 @@ static std::string session(TlsClient &c, uint32_t gen) {
     return "";
 }
 
+static bool parse_found(const std::string &from, const std::string &data, FoundPc &f) {
+    Json j = Json::parse(data);
+    if (!j.valid() || j["pocketos"].num() != 1) return false;
+    f = {j["pc_id"].str(), clip(clean_text(j["name"].str("Computer")), 40), j["os"].str(), from, (int)j["port"].num(47811)};
+    return f.port >= 1 && f.port <= 65535;
+}
+
+// The computer does not answer where it used to: the router may have given it
+// another address. Anyone can answer a search, so an address counts only when the
+// pinned certificate is there, and nothing is sent to one that has another.
+static bool find_again(TlsClient &c, PairedPc &pc, uint32_t gen) {
+    struct Search { const PairedPc &pc; std::vector<FoundPc> all; } s{pc, {}};
+    udp_broadcast_query("POCKETOS?1", g_discovery_port, 2500, [](void *ctx, const std::string &from, const std::string &data) {
+        auto &s = *(Search *)ctx;
+        FoundPc f;
+        if (s.all.size() >= 4 || !parse_found(from, data, f) || f.id != s.pc.id || (f.host == s.pc.host && f.port == s.pc.port)) return;
+        for (auto &x : s.all) if (x.host == f.host && x.port == f.port) return;
+        s.all.push_back(std::move(f));
+    }, &s);
+    for (auto &f : s.all) {
+        std::string err;
+        if (g_generation != gen) return false;
+        if (!c.connect(f.host, f.port, 3000, err) || !is_computer(c, pc)) continue;
+        pc.host = f.host;
+        pc.port = f.port;
+        return true;
+    }
+    c.close();
+    return false;
+}
+
+static void keep_address(const PairedPc &pc, uint32_t gen) {
+    {
+        std::lock_guard<std::mutex> l(g_m);
+        if (g_generation != gen) return;
+        g_target.host = pc.host;
+        g_target.port = pc.port;
+    }
+    log(LogLevel::Info, "link", "%s has a new address", pc.name.c_str());
+    ui_post([id = pc.id, host = pc.host, port = pc.port, gen] {
+        if (g_generation != gen) return;
+        for (auto &p : g_pcs) if (p.id == id) { p.host = host; p.port = port; }
+        save_pcs();
+        publish(Topic::Link);
+    });
+}
+
 static void thread_main() {
     int backoff = 1000;
     for (;;) {
@@ -381,9 +431,15 @@ static void thread_main() {
         AuthResult res = AuthResult::Retry;
         {
             TlsClient c;
-            if (c.connect(pc.host, pc.port, 6000, err)) res = authenticate(c, pc, caps, err);
+            bool there = c.connect(pc.host, pc.port, 6000, err), moved = false;
+            if (there) res = authenticate(c, pc, caps, err);
+            if ((!there || !is_computer(c, pc)) && g_generation == gen && find_again(c, pc, gen)) {
+                moved = true;
+                res = authenticate(c, pc, caps, err);
+            }
             if (res == AuthResult::Ok && g_generation == gen) {
                 backoff = 1000;
+                if (moved) keep_address(pc, gen);
                 {
                     // Left over from the lost connection; their callers were already told they failed.
                     std::lock_guard<std::mutex> l(g_m);
@@ -528,15 +584,15 @@ void pair_confirm(bool match) { g_pair_answer = match ? 1 : -1; }
 void pair_cancel() { g_pair_answer = -1; }
 
 // ---- discovery and wake ----
-void discover(std::function<void(std::vector<FoundPc>)> done, int port) {
+void set_discovery_port(int port) { g_discovery_port = port; }
+
+void discover(std::function<void(std::vector<FoundPc>)> done) {
     auto found = std::make_shared<std::vector<FoundPc>>();
-    run_background([found, port] {
-        udp_broadcast_query("POCKETOS?1", port, 2500, [](void *ctx, const std::string &from, const std::string &data) {
+    run_background([found] {
+        udp_broadcast_query("POCKETOS?1", g_discovery_port, 2500, [](void *ctx, const std::string &from, const std::string &data) {
             auto &list = *(std::vector<FoundPc> *)ctx;
-            Json j = Json::parse(data);
-            if (!j.valid() || j["pocketos"].num() != 1 || list.size() >= 12) return;
-            FoundPc f{j["pc_id"].str(), clip(clean_text(j["name"].str("Computer")), 40), j["os"].str(), from, (int)j["port"].num(47811)};
-            if (f.port < 1 || f.port > 65535) return;
+            FoundPc f;
+            if (list.size() >= 12 || !parse_found(from, data, f)) return;
             for (auto &x : list) if (x.id == f.id) return;
             list.push_back(std::move(f));
         }, found.get());

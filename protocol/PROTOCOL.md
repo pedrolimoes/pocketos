@@ -19,6 +19,11 @@ companion with LAN access enabled answers the sender with one JSON datagram:
 Discovery data is untrusted. It only fills in an address; trust comes from the
 pinned certificate. Manual host/port entry is always available.
 
+A device that cannot reach its paired computer, or meets another certificate at
+the stored address, sends the same question. It tries the answers with the right
+`pc_id`, sends nothing to one without the pinned certificate, and stores a new
+address only after authentication succeeded.
+
 ## 2. Transport (TCP 47811)
 
 TLS 1.2 or 1.3. The companion has a self-signed ECDSA P-256 certificate created

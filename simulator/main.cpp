@@ -209,8 +209,9 @@ struct Script {
             lv_mem_monitor_t mon;
             lv_mem_monitor(&mon);
             printf("flushed_px %llu recents %d\n", (unsigned long long)g_flushed_px, (int)nav::recents().size());
-        } else if (c == "search") {  // search <port>: prints the computers that answer
-            link::discover([](std::vector<FoundPc> all) { for (auto &f : all) printf("found %s at %s\n", f.name.c_str(), f.host.c_str()); printf("search done\n"); }, atoi(rest.c_str()));
+        } else if (c == "search_port") link::set_discovery_port(atoi(rest.c_str()));
+        else if (c == "search") {  // prints the computers that answer
+            link::discover([](std::vector<FoundPc> all) { for (auto &f : all) printf("found %s at %s\n", f.name.c_str(), f.host.c_str()); printf("search done\n"); });
         } else if (c == "quit") quit = true;
         else fail("unknown command: " + c);
         if (failed == before || !interactive) ok(); else failed = before;

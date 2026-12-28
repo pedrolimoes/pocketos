@@ -6,6 +6,7 @@ Only the desktop and the agent are fakes, so nothing on this computer moves.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import re
 import socket
@@ -25,6 +26,7 @@ from pocketos_companion.admin import AdminServer
 from pocketos_companion.agents.base import RunHandle
 from pocketos_companion.capabilities import ALL
 from pocketos_companion.config import Macro
+from pocketos_companion.identity import create_identity
 from pocketos_companion.service import Service
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,7 +83,7 @@ def test_search_uses_the_network_with_the_internet(tmp_path: Path) -> None:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as pc:
             pc.bind(("0.0.0.0", 0))
             pc.settimeout(0.1)
-            s.do(f"search {pc.getsockname()[1]}")
+            s.do(f"search_port {pc.getsockname()[1]}", "search")
             end, first = time.monotonic() + 10, 0.0
             while time.monotonic() < end and primary not in asked:
                 try:
@@ -278,3 +280,48 @@ async def test_forget_the_computer(service: Service, sim: Sim) -> None:
     """Its page is closed and told about the change at once; it must not draw itself again."""
     await run(sim, "wait 500", "expect Computers", "tap 120 90", "wait_text 3000 Forget computer", "tap_text Forget computer", "wait 300", "tap_text Forget")
     await run(sim, "wait_text 5000 No computers paired")
+
+
+@pytest.mark.parametrize("taken", [False, True], ids=["old_address_dead", "old_address_taken"])
+async def test_finds_the_computer_at_its_new_address(service: Service, sim: Sim, taken: bool) -> None:
+    """Search answers are not trusted: a stranger that claims to be the computer learns nothing."""
+    strangers: list[bytes] = []
+
+    async def stranger(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        with contextlib.suppress(OSError):
+            strangers.append(await reader.read(100))
+        writer.close()
+
+    class Answers(asyncio.DatagramProtocol):
+        def connection_made(self, transport: Any) -> None:
+            self.transport = transport
+
+        def datagram_received(self, data: bytes, addr: Any) -> None:
+            for port in (fake.sockets[0].getsockname()[1], service.port):
+                self.transport.sendto(json.dumps({**service._describe(), "port": port}).encode(), addr)
+
+    context = create_identity().ssl_context()
+    old = service.port
+    await service._stop_listening()
+    service._old_listeners.append(service._listener)
+    servers = [await asyncio.start_server(stranger, "127.0.0.1", 0, ssl=context)]
+    fake = servers[0]
+    if taken:
+        servers.append(await asyncio.start_server(stranger, "127.0.0.1", old, ssl=context))
+    service._listener = service._new_listener()
+    await service._listen(0)
+    assert service.port != old
+    search, _ = await asyncio.get_running_loop().create_datagram_endpoint(Answers, local_addr=("127.0.0.1", 0))
+    try:
+        await run(sim, f"search_port {search.get_extra_info('sockname')[1]}")
+        for session in list(service.sessions.values()):
+            session.end("")
+        await until(lambda: not service.sessions, 5)
+        await until(lambda: any(x.authenticated for x in service.sessions.values()), 25)
+        assert len(strangers) >= len(servers) and not any(strangers)
+        texts = await run(sim, "wait 500", "tap 120 90", "wait_text 3000 Forget computer")
+        assert f"127.0.0.1:{service.port}" in texts and "Connected" in texts
+    finally:
+        search.close()
+        for server in servers:
+            server.close()

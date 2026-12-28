@@ -108,6 +108,12 @@ On the same PC, with five virtual adapters, 12 of 12 searches listed the Mac, an
 "Add computer" page. `test_search_uses_the_network_with_the_internet` failed before the change and
 passes after it. The board has one network adapter, so there only the repeating is new; not tried on a board.
 
+New address, 2026-12-28: a device that cannot reach its paired computer searches for it, checks the pinned
+certificate and stores the new address. `test_finds_the_computer_at_its_new_address` covers a dead old address,
+an old address now used by a stranger, and a stranger that answers the search: strangers received nothing.
+With the real Mac, a hidden simulator that had been given a wrong address for it connected in 3 of 3 tries,
+after 3 to 20 seconds. The router giving the Mac another address was not tried; neither was a board.
+
 `packaging/macos/build.sh` builds it and runs `tests/e2e/mac_app.py` on a Mac.
 
 ## Known bugs and limits
