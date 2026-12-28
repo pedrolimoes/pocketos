@@ -28,7 +28,8 @@ The result is `build/windows-app/PocketOS-Companion-Setup-<version>.exe`.
 | `python tests/e2e/windows_installer.py` | Installs into `build/`, upgrades and uninstalls. Refuses when the app is really installed |
 
 For a release, make the tag and the release on GitHub, then run the workflow "Release" with that tag. It builds
-the installer from the tag, runs both checks on a clean computer, and attaches the file and its checksum.
+the installer and the Mac disk image from the tag, checks them on clean computers and attaches them. The text of
+the release is replaced by [release-notes.md](../release-notes.md) with the checksums.
 
 The package has two programs: `PocketOS Companion.exe` (window, tray icon, service) and
 `pocketos-companion.exe` (command line). It leaves out the copy of Claude Code that the

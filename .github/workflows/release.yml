@@ -1,5 +1,5 @@
-# Builds the Windows installer from a released version, tests it on a clean
-# computer, and attaches it to that release. Started by hand only.
+# Builds the Windows installer and the Mac disk image from a released version,
+# tests both on clean computers, and attaches them to that release. By hand only.
 name: Release
 on:
   workflow_dispatch:
@@ -7,6 +7,10 @@ on:
       tag:
         description: Existing release, such as v0.1.0
         required: true
+      system:
+        description: What to build
+        type: choice
+        options: [both, windows, mac]
 permissions:
   contents: read
 env:
@@ -18,6 +22,7 @@ defaults:
     shell: bash
 jobs:
   windows:
+    if: inputs.system != 'mac'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,11 +50,45 @@ jobs:
       - run: python tests/e2e/windows_installer.py
       - uses: actions/upload-artifact@v4
         with:
-          name: installer
+          name: download-windows
           path: build/windows-app/PocketOS-Companion-Setup-*.exe
           if-no-files-found: error
+  mac:
+    if: inputs.system != 'windows'
+    runs-on: macos-latest
+    env:
+      PYTHON: https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg
+      PYTHON_SHA256: 3053592af66128269efab37fe7851a4894920b27c442aeec99ce4d34d17c07e3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Use the newest checks on the released code
+        run: git checkout "$GITHUB_SHA" -- tests
+      - name: Python from python.org, which also runs on older versions of macOS
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/python.pkg" "$PYTHON"
+          echo "$PYTHON_SHA256  $RUNNER_TEMP/python.pkg" | shasum -a 256 -c
+          pkgutil --check-signature "$RUNNER_TEMP/python.pkg" | grep "Python Software Foundation (BMM5U3QVKW)"
+          sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+      - run: sh packaging/macos/build.sh
+      - name: Check the app as it comes out of the disk image
+        run: |
+          cp build/mac-app/*.dmg "$RUNNER_TEMP/copy.dmg"  # the build has already opened the original
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/image" "$RUNNER_TEMP/copy.dmg"
+          test -L "$RUNNER_TEMP/image/Applications"
+          ditto "$RUNNER_TEMP/image/PocketOS Companion.app" "$RUNNER_TEMP/installed/PocketOS Companion.app"
+          .venv/bin/python tests/e2e/mac_app.py --portable --app "$RUNNER_TEMP/installed/PocketOS Companion.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: download-mac
+          path: build/mac-app/PocketOS-Companion-*.dmg
+          if-no-files-found: error
   attach:
-    needs: windows
+    needs: [windows, mac]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -57,15 +96,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: installer
-      - name: Attach it and write its checksum into the release text
+          pattern: download-*
+          merge-multiple: true
+          path: files
+      - name: Attach the files
+        run: gh release upload "$TAG" files/*
+      - name: Write the release text with the checksums of the attached files
         run: |
-          file=$(ls PocketOS-Companion-Setup-*.exe)
-          sum=$(sha256sum "$file" | cut -d' ' -f1)
-          gh release upload "$TAG" "$file"
-          gh release view "$TAG" --json body --jq .body > notes.md
-          sed -i -E "s/\b[0-9a-f]{64}\b/$sum/" notes.md
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[] | (.digest | ltrimstr("sha256:")) + "  " + .name' > sums.txt
+          (cd files && sha256sum *) | while read -r line; do grep -qxF "$line" sums.txt; done
+          sed -e "s/VERSION/${TAG#v}/g" -e '/^CHECKSUMS$/{' -e 'r sums.txt' -e 'd' -e '}' packaging/release-notes.md > notes.md
           gh release edit "$TAG" --notes-file notes.md
-          echo "$sum  $file"
+          cat sums.txt
